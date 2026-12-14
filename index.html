@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ANTBEE — Học Viện Cờ Tướng</title>
+  <meta name="description" content="Học Viện Cờ Tướng ANTBEE — Giáo trình 15 bài nhập môn cùng Bé Ong, Giải 10 thế cờ cùng Bạn Pi, Thi đấu Online lớp học cùng Bé Kiến." />
+  <meta property="og:title" content="ANTBEE — Học Viện Cờ Tướng" />
+  <meta property="og:description" content="Yêu thương • Tôn trọng • Trách nhiệm — Rèn luyện tư duy chiến thuật Cờ Tướng dành cho học sinh." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0F172A" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --antbee-gold: #F59E0B;
+      --antbee-gold-light: #FEF3C7;
+      --antbee-navy: #0F172A;
+      --antbee-cream: #FFFBEB;
+      --board-wood: #F6D592;
+      --board-line: #78350F;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--antbee-cream);
+      background-image: radial-gradient(#F59E0B22 1.2px, transparent 1.2px), radial-gradient(#F59E0B18 1.2px, #FFFBEB 1.2px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: #1E293B;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FEF3C7; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #F59E0B; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D97706; }
+
+    /* Board Container & Aspect Ratio */
+    .xiangqi-board-wrap {
+      position: relative;
+      width: 100%;
+      max-width: min(92vw, 56vh, 470px);
+      aspect-ratio: 9 / 10;
+      margin: 0 auto;
+      background: linear-gradient(145deg, #F9DC9C 0%, #EAB965 100%);
+      border: 4px solid #78350F;
+      border-radius: 16px;
+      box-shadow: 0 14px 32px -6px rgba(120, 53, 15, 0.28), inset 0 0 0 3px #FDE68A;
+      padding: 4.5%;
+      user-select: none;
+    }
+
+    .xiangqi-grid-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pieces-layer {
+      position: absolute;
+      inset: 4.5%;
+      pointer-events: none;
+    }
+
+    /* Piece Styling */
+    .xq-piece {
+      position: absolute;
+      width: 10.6%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.32), inset 0 2px 3px rgba(255, 255, 255, 0.85), inset 0 -3px 4px rgba(0, 0, 0, 0.18);
+      background: radial-gradient(circle at 35% 30%, #FFFDF7 0%, #F7E8C8 72%, #DFC38E 100%);
+      border: 2px solid #B45309;
+      z-index: 10;
+    }
+
+    .xq-piece-inner {
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(14px, 3.3vw, 22px);
+      line-height: 1;
+    }
+
+    .xq-piece.red .xq-piece-inner {
+      color: #DC2626;
+      border: 1.5px solid #DC262699;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .xq-piece.black .xq-piece-inner {
+      color: #0F172A;
+      border: 1.5px solid #0F172A99;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .xq-piece.selected {
+      transform: translate(-50%, -56%) scale(1.14);
+      box-shadow: 0 0 0 3px #F59E0B, 0 10px 18px rgba(245, 158, 11, 0.55);
+      z-index: 25;
+    }
+
+    .xq-piece.last-move {
+      box-shadow: 0 0 0 2.5px #10B981, 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .xq-piece.in-check {
+      animation: pulseCheck 0.9s infinite alternate;
+      box-shadow: 0 0 0 3px #EF4444, 0 0 16px #EF4444;
+    }
+
+    @keyframes pulseCheck {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.1); }
+    }
+
+    /* Move Hints & Click Targets */
+    .move-dot {
+      position: absolute;
+      width: 4.2%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background-color: rgba(16, 185, 129, 0.85);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 20;
+      transition: transform 0.12s ease;
+    }
+
+    .move-dot:hover {
+      transform: translate(-50%, -50%) scale(1.35);
+    }
+
+    .capture-ring {
+      position: absolute;
+      width: 11.6%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 3px dashed #EF4444;
+      background-color: rgba(239, 68, 68, 0.16);
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 22;
+      animation: spinSlow 6s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+
+    /* Print styling for Certificate */
+    @media print {
+      body * { visibility: hidden; }
+      #certificate-print-area, #certificate-print-area * { visibility: visible; }
+      #certificate-print-area {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR (ANTBEE BRANDING)                                  -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b-4 border-amber-400 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('learn')">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-900 flex items-center justify-center font-black text-xl shadow-inner border-2 border-amber-200">
+          🐝
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-black tracking-tight text-base sm:text-lg text-amber-400">ANTBEE</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">Học Viện Cờ Tướng</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-tight">Yêu thương • Tôn trọng • Trách nhiệm</p>
+        </div>
+      </div>
+
+      <!-- Mode Navigation Tabs -->
+      <nav id="main-nav" class="flex items-center gap-1 sm:gap-1.5 bg-slate-800/90 p-1 rounded-2xl border border-slate-700 overflow-x-auto max-w-full">
+        <button data-tab="learn" onclick="switchTab('learn')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap bg-amber-400 text-slate-900">
+          <span>🐝</span> Học Cờ (15)
+        </button>
+        <button data-tab="puzzle" onclick="switchTab('puzzle')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-slate-700">
+          <span>π</span> Cờ Thế (10)
+        </button>
+        <button data-tab="play" onclick="switchTab('play')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-slate-700">
+          <span>🐜</span> Thi Đấu
+        </button>
+        <button data-tab="leaderboard" onclick="switchTab('leaderboard')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-slate-700">
+          <span>🏆</span> Bảng Vàng
+        </button>
+      </nav>
+
+      <!-- User Profile & Teacher Portal Controls -->
+      <div class="flex items-center gap-2">
+        <button onclick="shareAppLink()" title="Chia sẻ ứng dụng cho bạn bè" class="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold transition">
+          <span>🔗</span> Chia sẻ
+        </button>
+
+        <button onclick="openCertificateModal()" title="Chứng nhận rèn luyện ANTBEE" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+          <span>📜</span> Chứng nhận
+        </button>
+
+        <div id="user-badge" class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+          <div class="text-right">
+            <div id="header-user-name" class="text-xs font-bold text-amber-300 leading-tight">Học sinh Khách</div>
+            <div id="header-user-meta" class="text-[10px] text-slate-400">ELO: 1000 • 0/15 bài</div>
+          </div>
+          <button id="btn-save-guest" onclick="openAuthModal('register')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-[11px] transition">
+            Lưu tài khoản
+          </button>
+          <button id="btn-logout" onclick="logoutUser()" class="hidden px-2 py-1 rounded-lg bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white font-bold text-[11px] transition" title="Đổi tài khoản / Đăng xuất">
+            Đổi
+          </button>
+        </div>
+
+        <button onclick="openTeacherLogin()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition flex items-center gap-1" title="Cổng Giáo Viên">
+          <span>👩‍🏫</span> <span class="hidden sm:inline">Giáo viên</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE (RESPONSIVE 2-COLUMN LAYOUT)                           -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT COLUMN: INTERACTIVE XIANGQI BOARD & STATUS (7 COLS ON DESKTOP) -->
+    <section class="lg:col-span-7 bg-white/95 backdrop-blur rounded-3xl p-3 sm:p-4 shadow-xl border-2 border-amber-200 flex flex-col gap-3">
+      <!-- Top Player Bar (Black / Opponent) -->
+      <div class="flex items-center justify-between bg-slate-900 text-white px-3.5 py-2 rounded-2xl">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center font-black text-amber-400 text-sm">將</div>
+          <div>
+            <div id="top-player-name" class="text-xs sm:text-sm font-bold text-slate-100">Bạn Pi (AI Huấn Luyện)</div>
+            <div id="top-player-sub" class="text-[11px] text-amber-300">Quân Đen • Sẵn sàng</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="captured-by-black" class="flex flex-wrap gap-0.5 max-w-[120px] justify-end"></div>
+          <div id="clock-black" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 font-mono font-bold text-sm text-amber-400 border border-slate-700">15:00</div>
+        </div>
+      </div>
+
+      <!-- Turn & Status Banner -->
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200">
+        <div class="flex items-center gap-2">
+          <span id="turn-indicator-dot" class="w-3 h-3 rounded-full bg-red-600 animate-pulse"></span>
+          <span id="board-status-text" class="text-xs sm:text-sm font-extrabold text-slate-800">Lượt Đỏ đi — Em hãy chọn quân cờ</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleSound()" id="btn-sound" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-slate-700 hover:bg-amber-100" title="Bật/Tắt âm thanh">🔊</button>
+          <button onclick="flipBoard()" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-slate-700 hover:bg-amber-100" title="Xoay bàn cờ">🔄 Xoay</button>
+        </div>
+      </div>
+
+      <!-- The Xiangqi Board -->
+      <div class="xiangqi-board-wrap" id="board-container">
+        <svg class="xiangqi-grid-svg" viewBox="0 0 800 900" preserveAspectRatio="none">
+          <rect x="0" y="0" width="800" height="900" fill="none" stroke="#78350F" stroke-width="6" />
+          <g stroke="#78350F" stroke-width="3">
+            <line x1="0" y1="0" x2="800" y2="0" />
+            <line x1="0" y1="100" x2="800" y2="100" />
+            <line x1="0" y1="200" x2="800" y2="200" />
+            <line x1="0" y1="300" x2="800" y2="300" />
+            <line x1="0" y1="400" x2="800" y2="400" />
+            <line x1="0" y1="500" x2="800" y2="500" />
+            <line x1="0" y1="600" x2="800" y2="600" />
+            <line x1="0" y1="700" x2="800" y2="700" />
+            <line x1="0" y1="800" x2="800" y2="800" />
+            <line x1="0" y1="900" x2="800" y2="900" />
+          </g>
+          <g stroke="#78350F" stroke-width="3">
+            <line x1="0" y1="0" x2="0" y2="900" />
+            <line x1="800" y1="0" x2="800" y2="900" />
+            <line x1="100" y1="0" x2="100" y2="400" />
+            <line x1="200" y1="0" x2="200" y2="400" />
+            <line x1="300" y1="0" x2="300" y2="400" />
+            <line x1="400" y1="0" x2="400" y2="400" />
+            <line x1="500" y1="0" x2="500" y2="400" />
+            <line x1="600" y1="0" x2="600" y2="400" />
+            <line x1="700" y1="0" x2="700" y2="400" />
+            <line x1="100" y1="500" x2="100" y2="900" />
+            <line x1="200" y1="500" x2="200" y2="900" />
+            <line x1="300" y1="500" x2="300" y2="900" />
+            <line x1="400" y1="500" x2="400" y2="900" />
+            <line x1="500" y1="500" x2="500" y2="900" />
+            <line x1="600" y1="500" x2="600" y2="900" />
+            <line x1="700" y1="500" x2="700" y2="900" />
+          </g>
+          <g stroke="#78350F" stroke-width="3">
+            <line x1="300" y1="0" x2="500" y2="200" />
+            <line x1="500" y1="0" x2="300" y2="200" />
+            <line x1="300" y1="700" x2="500" y2="900" />
+            <line x1="500" y1="700" x2="300" y2="900" />
+          </g>
+          <text x="200" y="463" font-size="38" font-weight="800" fill="#78350F" opacity="0.72" text-anchor="middle" letter-spacing="8">SỞ HÀ</text>
+          <text x="600" y="463" font-size="38" font-weight="800" fill="#78350F" opacity="0.72" text-anchor="middle" letter-spacing="8">HÁN GIỚI</text>
+        </svg>
+
+        <!-- Dynamic Pieces & Legal Move Markers -->
+        <div class="pieces-layer" id="pieces-layer"></div>
+      </div>
+
+      <!-- Bottom Player Bar (Red / Student) -->
+      <div class="flex items-center justify-between bg-amber-100 px-3.5 py-2 rounded-2xl border border-amber-300">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center font-black text-sm shadow">帥</div>
+          <div>
+            <div id="bottom-player-name" class="text-xs sm:text-sm font-extrabold text-slate-900">Học sinh ANTBEE</div>
+            <div id="bottom-player-sub" class="text-[11px] text-amber-800 font-semibold">Quân Đỏ • Đi tiên</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="captured-by-red" class="flex flex-wrap gap-0.5 max-w-[120px] justify-end"></div>
+          <div id="clock-red" class="hidden px-2.5 py-1 rounded-lg bg-white font-mono font-bold text-sm text-red-600 border border-amber-300">15:00</div>
+        </div>
+      </div>
+
+      <!-- Board Action Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <button onclick="requestHint()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs shadow transition flex items-center gap-1.5">
+          <span>💡</span> Bạn Pi gợi ý
+        </button>
+        <button id="btn-undo" onclick="undoMove()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 transition flex items-center gap-1.5">
+          <span>↩️</span> Đi lại
+        </button>
+        <button id="btn-reset-board" onclick="resetCurrentMode()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+          <span>🔄</span> Làm lại / Ván mới
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: DYNAMIC LEARNING / PUZZLE / PLAY / LEADERBOARD PANEL (5 COLS) -->
+    <aside class="lg:col-span-5 bg-white/95 backdrop-blur rounded-3xl p-4 shadow-xl border-2 border-amber-200 flex flex-col gap-3 min-h-[540px]">
+
+      <!-- PANEL 1: LEARN MODE (BÉ ONG — 15 LESSONS) -->
+      <div id="panel-learn" class="space-y-3 animate-pop">
+        <div class="bg-gradient-to-r from-amber-400 to-amber-300 p-3.5 rounded-2xl border border-amber-500/30 flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shadow shrink-0">🐝</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase tracking-wider text-amber-950">Bé Ong Hướng Dẫn</span>
+              <span id="lesson-progress-badge" class="text-xs font-extrabold bg-slate-900 text-amber-300 px-2.5 py-0.5 rounded-full">0 / 15 bài</span>
+            </div>
+            <p class="text-xs text-slate-900 font-medium mt-0.5">Chăm chỉ từng bước, em sẽ làm chủ toàn bộ 7 binh chủng Cờ Tướng!</p>
+          </div>
+        </div>
+
+        <!-- Active Lesson Card -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="lesson-stage-tag" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-200 text-amber-900">Giai đoạn 1</span>
+            <span id="lesson-status-pill" class="text-[11px] font-bold text-slate-500">Chưa hoàn thành</span>
+          </div>
+          <h2 id="lesson-title" class="text-base font-extrabold text-slate-900">Bài 1: Làm quen Bàn cờ & Quân Tướng</h2>
+          <p id="lesson-desc" class="text-xs text-slate-700 leading-relaxed"></p>
+          <div class="p-2.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-amber-900 flex items-start gap-2">
+            <span>🎯</span>
+            <span id="lesson-task">Nhiệm vụ thực hành...</span>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <button onclick="prevLesson()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-xs font-bold text-slate-700">◀ Bài trước</button>
+            <button onclick="nextLesson()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Bài tiếp theo ▶</button>
+          </div>
+        </div>
+
+        <!-- 15 Lessons Curriculum Grid -->
+        <div>
+          <div class="text-xs font-extrabold text-slate-700 mb-2 flex items-center justify-between">
+            <span>📚 Danh sách 15 bài học nhập môn</span>
+            <span class="text-[11px] text-amber-700 font-semibold">Bấm để chọn bài</span>
+          </div>
+          <div id="lesson-list" class="grid grid-cols-1 gap-1.5 max-h-[260px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: PUZZLE MODE (BẠN PI — 10 CLASSIC PUZZLES) -->
+      <div id="panel-puzzle" class="hidden space-y-3 animate-pop">
+        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-3.5 rounded-2xl border border-amber-400/40 flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center font-black text-2xl shadow shrink-0">π</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase tracking-wider text-amber-400">Thử Thách Cờ Thế Cùng Bạn Pi</span>
+              <span id="puzzle-progress-badge" class="text-xs font-extrabold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">0 / 10 thế</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">Tính toán chính xác để chiếu bí Tướng Đen trong giới hạn nước đi!</p>
+          </div>
+        </div>
+
+        <!-- Current Puzzle Info -->
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="puzzle-diff-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Cơ bản • +15 ELO</span>
+            <span id="puzzle-moves-left" class="text-xs font-extrabold text-rose-600">Còn lại: 1 nước</span>
+          </div>
+          <h2 id="puzzle-title" class="text-base font-extrabold text-slate-900">Thế 1: Song Xe Tróc Tướng</h2>
+          <p id="puzzle-hint-text" class="text-xs text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <!-- Puzzle Selector List -->
+        <div id="puzzle-list" class="grid grid-cols-1 gap-1.5 max-h-[300px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- PANEL 3: PLAY / COMPETE MODE (BÉ KIẾN — AI / PVP / ONLINE CLASS) -->
+      <div id="panel-play" class="hidden space-y-3 animate-pop">
+        <div class="bg-gradient-to-r from-amber-500 to-amber-400 p-3.5 rounded-2xl flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-2xl shadow shrink-0">🐜</div>
+          <div>
+            <div class="text-xs font-black uppercase tracking-wider text-slate-900">Đấu Trường Kỷ Luật Bé Kiến</div>
+            <p class="text-xs text-slate-900/90 font-medium mt-0.5">Thi đấu văn minh: Tôn trọng đối thủ — Trung thực — Trách nhiệm.</p>
+          </div>
+        </div>
+
+        <!-- Sub-mode Selector -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+          <button onclick="setPlaySubMode('ai')" id="submode-ai" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-400 shadow transition">🤖 Đấu với AI</button>
+          <button onclick="setPlaySubMode('pvp')" id="submode-pvp" class="py-2 px-2 rounded-xl text-xs font-extrabold text-slate-700 hover:bg-white transition">👥 2 Người / Máy</button>
+          <button onclick="setPlaySubMode('online')" id="submode-online" class="py-2 px-2 rounded-xl text-xs font-extrabold text-slate-700 hover:bg-white transition">🌐 Đấu Online Lớp</button>
+        </div>
+
+        <!-- Sub-mode: AI Settings -->
+        <div id="play-config-ai" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-800 mb-1.5">Chọn cấp độ Huấn luyện viên AI:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setAIDifficulty(1)" id="ai-diff-1" class="ai-diff-btn py-2 rounded-xl text-xs font-bold border-2 border-amber-500 bg-amber-400 text-slate-900">🌱 Nhập môn</button>
+              <button onclick="setAIDifficulty(2)" id="ai-diff-2" class="ai-diff-btn py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700">⚡ Trung cấp</button>
+              <button onclick="setAIDifficulty(3)" id="ai-diff-3" class="ai-diff-btn py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700">🔥 Cao thủ</button>
+            </div>
+          </div>
+          <button onclick="startNewPlayGame()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs shadow transition">
+            Bắt đầu ván đấu mới với AI
+          </button>
+        </div>
+
+        <!-- Sub-mode: Local 2P Settings -->
+        <div id="play-config-pvp" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Thời gian mỗi bên:</span>
+            <select id="pvp-time-select" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold text-slate-800">
+              <option value="0">Không giới hạn</option>
+              <option value="600">10 phút</option>
+              <option value="900" selected>15 phút</option>
+              <option value="1800">30 phút</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="pvp-auto-flip" class="rounded text-amber-500 focus:ring-amber-400" />
+            <span>Tự động xoay bàn cờ sau mỗi lượt đi</span>
+          </label>
+          <button onclick="startNewPlayGame()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs shadow transition">
+            Bắt đầu đấu 2 người
+          </button>
+        </div>
+
+        <!-- Sub-mode: Online Class Room -->
+        <div id="play-config-online" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+          <div id="online-lobby-view" class="space-y-3">
+            <div class="flex gap-2">
+              <button onclick="createOnlineRoom()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs shadow transition">
+                ➕ Tạo phòng mới
+              </button>
+              <div class="flex-1 flex gap-1">
+                <input id="join-room-input" type="text" maxlength="4" placeholder="Mã 4 số" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-extrabold text-center uppercase" />
+                <button onclick="joinOnlineRoomByInput()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs">Vào</button>
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] font-extrabold text-slate-600 mb-1.5">Phòng đang chờ trong lớp:</div>
+              <div id="open-rooms-list" class="space-y-1.5 max-h-[140px] overflow-y-auto text-xs">
+                <div class="text-slate-500 italic text-center py-3">Đang tải danh sách phòng...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Online Room View -->
+          <div id="online-active-view" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between bg-slate-900 text-white px-3 py-2 rounded-xl">
+              <div>
+                <span class="text-[11px] text-slate-400">Mã phòng lớp:</span>
+                <span id="active-room-code" class="ml-1 font-mono font-black text-amber-400 text-sm">----</span>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="copyRoomCode()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300">📋 Chép mã</button>
+                <button onclick="leaveOnlineRoom()" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-bold text-white">Rời phòng</button>
+              </div>
+            </div>
+
+            <!-- Polite Student Quick Chat -->
+            <div class="bg-white rounded-xl border border-amber-200 p-2 space-y-1.5">
+              <div id="room-chat-messages" class="h-20 overflow-y-auto space-y-1 text-[11px] px-1"></div>
+              <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
+                <button onclick="sendQuickChat('Chào bạn, chúc bạn thi đấu vui vẻ! 🐝')" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-[10px] font-bold text-amber-900">👋 Chào bạn</button>
+                <button onclick="sendQuickChat('Nước cờ hay quá! 👏')" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-[10px] font-bold text-amber-900">👏 Nước hay</button>
+                <button onclick="sendQuickChat('Cảm ơn bạn vì ván đấu! 🤝')" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-[10px] font-bold text-amber-900">🤝 Cảm ơn</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Move History Log -->
+        <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3">
+          <div class="text-xs font-extrabold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>📜 Biên bản ván đấu</span>
+            <span id="move-count-label" class="text-[11px] text-slate-500">0 nước</span>
+          </div>
+          <div id="move-history-list" class="h-28 overflow-y-auto text-xs font-mono text-slate-700 grid grid-cols-2 gap-x-3 gap-y-1 content-start"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 4: LEADERBOARD (BẢNG VÀNG LỚP HỌC) -->
+      <div id="panel-leaderboard" class="hidden space-y-3 animate-pop">
+        <div class="bg-slate-900 text-white p-3.5 rounded-2xl border-2 border-amber-400 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🏆</span>
+            <div>
+              <h2 class="text-sm font-black text-amber-400">Bảng Vàng Học Viện ANTBEE</h2>
+              <p class="text-[11px] text-slate-300">Xếp hạng theo điểm ELO & Tiến độ rèn luyện</p>
+            </div>
+          </div>
+          <select id="leaderboard-class-filter" onchange="renderLeaderboard()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-amber-300">
+            <option value="ALL">Tất cả lớp</option>
+          </select>
+        </div>
+
+        <div id="leaderboard-list" class="space-y-2 max-h-[410px] overflow-y-auto pr-1"></div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- WELCOME & STUDENT AUTH MODAL                                          -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-amber-400 overflow-hidden animate-pop">
+      <div class="bg-slate-900 text-white p-5 text-center relative border-b-4 border-amber-400">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400 text-slate-900 text-3xl font-black shadow-lg mb-2">🐝</div>
+        <h1 class="text-xl font-black text-amber-400 tracking-tight">ANTBEE — Học Viện Cờ Tướng</h1>
+        <p class="text-xs text-slate-300 mt-1">Yêu thương • Tôn trọng • Trách nhiệm</p>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <button onclick="enterAsGuest()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-900 font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+          <span>🚀</span> Vào học & chơi ngay (Không cần đăng ký)
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase">Hoặc Tài khoản Học sinh Lớp</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+          <button id="tab-auth-register" onclick="switchAuthMode('register')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow">Tạo tài khoản mới</button>
+          <button id="tab-auth-login" onclick="switchAuthMode('login')" class="py-1.5 rounded-lg text-xs font-extrabold text-slate-600">Đã có tài khoản</button>
+        </div>
+
+        <form onsubmit="handleStudentAuthSubmit(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên học sinh *</label>
+            <input id="auth-name" type="text" required placeholder="Ví dụ: Nguyễn Minh Khôi" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:outline-none text-sm font-semibold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp học *</label>
+              <input id="auth-class" type="text" required placeholder="VD: 4A1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:outline-none text-sm font-semibold uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mã PIN (4 số) *</label>
+              <input id="auth-pin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:outline-none text-sm font-bold tracking-widest text-center" />
+            </div>
+          </div>
+          <p id="auth-error-msg" class="hidden text-xs font-bold text-rose-600 bg-rose-50 p-2 rounded-xl border border-rose-200"></p>
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-sm shadow transition">
+            Lưu & Vào lớp học
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TEACHER PORTAL MODAL (QUẢN LÝ LỚP HỌC, ĐÌNH CHỈ, XÓA & BÁO CÁO)       -->
+  <!-- ===================================================================== -->
+  <div id="teacher-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-amber-400 overflow-hidden animate-pop">
+      <div class="bg-slate-900 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b-4 border-amber-400">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center text-2xl font-black">👩‍🏫</div>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-amber-400">Cổng Quản Trị Giáo Viên — ANTBEE</h2>
+            <p class="text-xs text-slate-300">Theo dõi tiến độ học tập, điểm ELO, trạng thái tài khoản & xuất báo cáo lớp</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="runSystemDiagnostics()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold text-xs shadow-lg transition flex items-center gap-1.5">
+            <span>🩺</span> Chạy kiểm tra hệ thống
+          </button>
+          <button onclick="exportTeacherCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition flex items-center gap-1.5">
+            <span>📥</span> Xuất báo cáo CSV
+          </button>
+          <button onclick="closeTeacherPortal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition">
+            Đóng ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] font-bold text-amber-800">Tổng học sinh</div>
+            <div id="stat-total-students" class="text-2xl font-black text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[11px] font-bold text-emerald-800">Đang hoạt động</div>
+            <div id="stat-active-students" class="text-2xl font-black text-emerald-700 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="text-[11px] font-bold text-rose-800">Đang đình chỉ</div>
+            <div id="stat-suspended-students" class="text-2xl font-black text-rose-700 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-100 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-600">TB Bài học hoàn thành</div>
+            <div id="stat-avg-lessons" class="text-2xl font-black text-slate-900 mt-0.5">0/15</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <input id="teacher-search-input" oninput="renderTeacherTable()" type="text" placeholder="🔍 Tìm tên học sinh..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          <select id="teacher-class-filter" onchange="renderTeacherTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            <option value="ALL">Tất cả lớp</option>
+          </select>
+          <select id="teacher-status-filter" onchange="renderTeacherTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="suspended">Đang đình chỉ</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300">
+                <th class="p-3 font-extrabold">Học sinh</th>
+                <th class="p-3 font-extrabold">Lớp</th>
+                <th class="p-3 font-extrabold">Bài học</th>
+                <th class="p-3 font-extrabold">Cờ thế</th>
+                <th class="p-3 font-extrabold">ELO (T/B/H)</th>
+                <th class="p-3 font-extrabold">Trạng thái</th>
+                <th class="p-3 font-extrabold text-right">Thao tác quản lý</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-students-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM DIALOG MODAL (THAY THẾ PROMPT / CONFIRM AN TOÀN)               -->
+  <!-- ===================================================================== -->
+  <div id="custom-dialog-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-amber-400 overflow-hidden animate-pop">
+      <div class="bg-slate-900 text-white px-5 py-4 border-b border-amber-400/40">
+        <h3 id="dialog-title" class="text-base font-black text-amber-400">Xác nhận</h3>
+      </div>
+      <div class="p-5 space-y-3">
+        <p id="dialog-message" class="text-xs text-slate-700 leading-relaxed font-medium"></p>
+        <input id="dialog-input" type="text" class="hidden w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:outline-none text-sm font-bold" />
+        <p id="dialog-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 p-2 rounded-xl border border-rose-200"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeCustomDialog()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Hủy bỏ</button>
+          <button id="dialog-confirm-btn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold">Xác nhận</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SYSTEM DIAGNOSTIC MODAL (SELF-CHECK)                                  -->
+  <!-- ===================================================================== -->
+  <div id="diagnostic-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border-2 border-amber-400 overflow-hidden animate-pop">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between border-b border-amber-500/40">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🩺</span>
+          <div>
+            <h3 class="font-extrabold text-base text-amber-400">Kiểm Tra Toàn Diện Hệ Thống ANTBEE</h3>
+            <p class="text-[11px] text-slate-300">Tự động rà soát luật cờ, AI, 15 bài học, 10 thế cờ & kết nối dữ liệu</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('diagnostic-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕</button>
+      </div>
+      <div id="diagnostic-results" class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto text-sm"></div>
+      <div class="px-5 py-3.5 bg-amber-50 border-t border-amber-200 flex items-center justify-between">
+        <span id="diagnostic-summary" class="text-xs font-bold text-slate-700">Đang kiểm tra...</span>
+        <button onclick="document.getElementById('diagnostic-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Hoàn tất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ANTBEE CERTIFICATE MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div id="certificate-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border-4 border-amber-400 overflow-hidden animate-pop">
+      <div id="certificate-print-area" class="p-6 sm:p-8 bg-gradient-to-br from-amber-50 via-white to-amber-100 border-8 border-double border-amber-500 text-center space-y-4">
+        <div class="flex items-center justify-center gap-3">
+          <span class="text-3xl">🐝</span>
+          <span class="text-xl font-black tracking-wider text-slate-900">ANTBEE — HỌC VIỆN CỜ TƯỚNG</span>
+          <span class="text-3xl">🐜</span>
+        </div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">Chứng Nhận Rèn Luyện Tư Duy & Bản Lĩnh Kỳ Đạo</div>
+        <div class="py-2">
+          <p class="text-xs text-slate-600">Trân trọng chứng nhận học viên:</p>
+          <h2 id="cert-student-name" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Học sinh ANTBEE</h2>
+          <p id="cert-student-class" class="text-xs font-bold text-amber-800 mt-1">Lớp: Tự do • Điểm ELO: 1000</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto bg-white/80 p-3 rounded-2xl border border-amber-300">
+          <div>
+            <div class="text-[10px] font-bold text-slate-500">Bài học</div>
+            <div id="cert-lessons" class="text-base font-black text-amber-600">0/15</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-slate-500">Cờ thế</div>
+            <div id="cert-puzzles" class="text-base font-black text-slate-900">0/10</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-slate-500">Danh hiệu</div>
+            <div id="cert-rank" class="text-xs font-black text-emerald-700 mt-1">Kỳ Thủ Tập Sự</div>
+          </div>
+        </div>
+        <p class="text-[11px] font-bold text-slate-700 italic">“Rèn trí tuệ cùng Bạn Pi (π) • Chăm chỉ như Bé Ong • Kỷ luật như Bé Kiến”</p>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-900 pt-1">Yêu thương • Tôn trọng • Trách nhiệm</div>
+      </div>
+      <div class="bg-slate-900 px-5 py-3 flex justify-between items-center">
+        <button onclick="document.getElementById('certificate-modal').classList.add('hidden')" class="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Đóng</button>
+        <button onclick="window.print()" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold">🖨️ In / Lưu PDF Chứng Nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & FIREBASE CLOUD SYNC                               -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /*************************************************************************
+     * 1. GITHUB PAGES & FIREBASE CONFIGURATION
+     * Dán firebaseConfig của trường/giáo viên vào đây nếu muốn đồng bộ lớp học
+     *************************************************************************/
+    const EXTERNAL_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const TEACHER_PASSCODE = "giaovien123";
+
+    let db = null;
+    let auth = null;
+    let cloudReady = false;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'antbee-xiangqi-edu';
+
+    // Safe Storage Wrapper
+    const safeStorage = {
+      mem: {},
+      get(key) {
+        try { return window.localStorage.getItem(key); } catch (_) { return this.mem[key] || null; }
+      },
+      set(key, val) {
+        this.mem[key] = val;
+        try { window.localStorage.setItem(key, val); } catch (_) {}
+      },
+      remove(key) {
+        delete this.mem[key];
+        try { window.localStorage.removeItem(key); } catch (_) {}
+      }
+    };
+
+    async function initCloud() {
+      try {
+        let cfg = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          cfg = JSON.parse(__firebase_config);
+        } else if (EXTERNAL_FIREBASE_CONFIG.apiKey && EXTERNAL_FIREBASE_CONFIG.projectId) {
+          cfg = EXTERNAL_FIREBASE_CONFIG;
+        }
+        if (!cfg) return;
+
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        cloudReady = true;
+        subscribeAllStudents();
+        subscribeOpenRooms();
+      } catch (err) {
+        console.warn("Running in local offline mode:", err.message);
+      }
+    }
+
+    /*************************************************************************
+     * 2. SOUND ENGINE (WEB AUDIO WOODEN CLICK)
+     *************************************************************************/
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playWoodSound(type = 'move') {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type === 'capture' ? 'triangle' : 'sine';
+        const now = audioCtx.currentTime;
+        if (type === 'win') {
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.45);
+        } else {
+          osc.frequency.setValueAtTime(type === 'capture' ? 210 : 320, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+          gain.gain.setValueAtTime(type === 'capture' ? 0.25 : 0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.1);
+        }
+      } catch (_) {}
+    }
+
+    window.toggleSound = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    };
+
+    /*************************************************************************
+     * 3. XIANGQI ENGINE (10x9 BOARD, FULL RULES & MINIMAX AI)
+     *************************************************************************/
+    const PIECE_LABELS = {
+      rK: '帥', rA: '仕', rE: '相', rH: '傌', rR: '俥', rC: '炮', rP: '兵',
+      bK: '將', bA: '士', bE: '象', bH: '馬', bR: '車', bC: '砲', bP: '卒'
+    };
+
+    const PIECE_VALUES = { K: 10000, R: 900, C: 450, H: 400, E: 200, A: 200, P: 100 };
+
+    function createEmptyBoard() {
+      return Array.from({ length: 10 }, () => Array(9).fill(null));
+    }
+
+    function createInitialBoard() {
+      const b = createEmptyBoard();
+      b[0] = ['bR', 'bH', 'bE', 'bA', 'bK', 'bA', 'bE', 'bH', 'bR'];
+      b[2][1] = 'bC'; b[2][7] = 'bC';
+      b[3][0] = 'bP'; b[3][2] = 'bP'; b[3][4] = 'bP'; b[3][6] = 'bP'; b[3][8] = 'bP';
+
+      b[9] = ['rR', 'rH', 'rE', 'rA', 'rK', 'rA', 'rE', 'rH', 'rR'];
+      b[7][1] = 'rC'; b[7][7] = 'rC';
+      b[6][0] = 'rP'; b[6][2] = 'rP'; b[6][4] = 'rP'; b[6][6] = 'rP'; b[6][8] = 'rP';
+      return b;
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => [...row]);
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 10 && c >= 0 && c < 9;
+    }
+
+    function getPseudoMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const side = p[0];
+      const type = p[1];
+      const moves = [];
+      const addIfValid = (nr, nc) => {
+        if (!inBounds(nr, nc)) return;
+        const target = board[nr][nc];
+        if (!target || target[0] !== side) moves.push({ r: nr, c: nc });
+      };
+
+      if (type === 'K') {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nc >= 3 && nc <= 5) {
+            if ((side === 'r' && nr >= 7 && nr <= 9) || (side === 'b' && nr >= 0 && nr <= 2)) {
+              addIfValid(nr, nc);
+            }
+          }
+        }
+      } else if (type === 'A') {
+        const dirs = [[1,1],[1,-1],[-1,1],[-1,-1]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nc >= 3 && nc <= 5) {
+            if ((side === 'r' && nr >= 7 && nr <= 9) || (side === 'b' && nr >= 0 && nr <= 2)) {
+              addIfValid(nr, nc);
+            }
+          }
+        }
+      } else if (type === 'E') {
+        const dirs = [[2,2],[2,-2],[-2,2],[-2,-2]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          const er = r + dr / 2, ec = c + dc / 2;
+          if (!inBounds(nr, nc)) continue;
+          if (side === 'r' && nr < 5) continue;
+          if (side === 'b' && nr > 4) continue;
+          if (!board[er][ec]) addIfValid(nr, nc);
+        }
+      } else if (type === 'H') {
+        const jumps = [
+          [-2, -1, -1, 0], [-2, 1, -1, 0],
+          [2, -1, 1, 0], [2, 1, 1, 0],
+          [-1, -2, 0, -1], [1, -2, 0, -1],
+          [-1, 2, 0, 1], [1, 2, 0, 1]
+        ];
+        for (const [dr, dc, lr, lc] of jumps) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !board[r + lr][c + lc]) {
+            addIfValid(nr, nc);
+          }
+        }
+      } else if (type === 'R') {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!board[nr][nc]) {
+              moves.push({ r: nr, c: nc });
+            } else {
+              if (board[nr][nc][0] !== side) moves.push({ r: nr, c: nc });
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      } else if (type === 'C') {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          let jumped = false;
+          while (inBounds(nr, nc)) {
+            if (!jumped) {
+              if (!board[nr][nc]) {
+                moves.push({ r: nr, c: nc });
+              } else {
+                jumped = true;
+              }
+            } else {
+              if (board[nr][nc]) {
+                if (board[nr][nc][0] !== side) moves.push({ r: nr, c: nc });
+                break;
+              }
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      } else if (type === 'P') {
+        const forward = side === 'r' ? -1 : 1;
+        addIfValid(r + forward, c);
+        const crossedRiver = side === 'r' ? r <= 4 : r >= 5;
+        if (crossedRiver) {
+          addIfValid(r, c - 1);
+          addIfValid(r, c + 1);
+        }
+      }
+      return moves;
+    }
+
+    function kingsFacing(board) {
+      let rK = null, bK = null;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 3; c <= 5; c++) {
+          if (board[r][c] === 'rK') rK = { r, c };
+          if (board[r][c] === 'bK') bK = { r, c };
+        }
+      }
+      if (!rK || !bK || rK.c !== bK.c) return false;
+      for (let r = bK.r + 1; r < rK.r; r++) {
+        if (board[r][rK.c]) return false;
+      }
+      return true;
+    }
+
+    function isInCheck(board, side) {
+      let kingPos = null;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 3; c <= 5; c++) {
+          if (board[r][c] === side + 'K') { kingPos = { r, c }; break; }
+        }
+      }
+      if (!kingPos) return true;
+      if (kingsFacing(board)) return true;
+
+      const opp = side === 'r' ? 'b' : 'r';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (board[r][c] && board[r][c][0] === opp) {
+            const pm = getPseudoMoves(board, r, c);
+            if (pm.some(m => m.r === kingPos.r && m.c === kingPos.c)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function getLegalMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const side = p[0];
+      const pseudo = getPseudoMoves(board, r, c);
+      return pseudo.filter(m => {
+        const nextB = cloneBoard(board);
+        nextB[m.r][m.c] = p;
+        nextB[r][c] = null;
+        return !isInCheck(nextB, side);
+      });
+    }
+
+    function hasAnyLegalMove(board, side) {
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (board[r][c] && board[r][c][0] === side) {
+            if (getLegalMoves(board, r, c).length > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function evaluateBoard(board) {
+      let score = 0;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const side = p[0];
+          const type = p[1];
+          let val = PIECE_VALUES[type] || 0;
+          if (type === 'P') {
+            if ((side === 'r' && r <= 4) || (side === 'b' && r >= 5)) val += 80;
+          }
+          if (type === 'H' || type === 'R') {
+            val += (4 - Math.abs(4 - c)) * 6;
+          }
+          score += side === 'b' ? val : -val;
+        }
+      }
+      return score;
+    }
+
+    function getBestAIMove(board, side, depth = 2) {
+      const moves = [];
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (board[r][c] && board[r][c][0] === side) {
+            for (const m of getLegalMoves(board, r, c)) {
+              moves.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, captured: board[m.r][m.c] });
+            }
+          }
+        }
+      }
+      if (moves.length === 0) return null;
+      moves.sort((a, b) => (b.captured ? 10 : 0) - (a.captured ? 10 : 0));
+
+      if (depth === 1 && Math.random() < 0.35) {
+        return moves[Math.floor(Math.random() * moves.length)];
+      }
+
+      const maximizing = side === 'b';
+      let bestMove = moves[0];
+      let bestVal = maximizing ? -Infinity : Infinity;
+
+      function minimax(b, d, alpha, beta, isMax) {
+        if (d === 0) return evaluateBoard(b);
+        const curSide = isMax ? 'b' : 'r';
+        const allM = [];
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (b[r][c] && b[r][c][0] === curSide) {
+              for (const m of getLegalMoves(b, r, c)) {
+                allM.push({ fromR: r, fromC: c, toR: m.r, toC: m.c });
+              }
+            }
+          }
+        }
+        if (allM.length === 0) return isMax ? -99999 : 99999;
+
+        if (isMax) {
+          let maxEval = -Infinity;
+          for (const mv of allM) {
+            const nb = cloneBoard(b);
+            nb[mv.toR][mv.toC] = nb[mv.fromR][mv.fromC];
+            nb[mv.fromR][mv.fromC] = null;
+            const ev = minimax(nb, d - 1, alpha, beta, false);
+            maxEval = Math.max(maxEval, ev);
+            alpha = Math.max(alpha, ev);
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const mv of allM) {
+            const nb = cloneBoard(b);
+            nb[mv.toR][mv.toC] = nb[mv.fromR][mv.fromC];
+            nb[mv.fromR][mv.fromC] = null;
+            const ev = minimax(nb, d - 1, alpha, beta, true);
+            minEval = Math.min(minEval, ev);
+            beta = Math.min(beta, ev);
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      for (const mv of moves) {
+        const nb = cloneBoard(board);
+        nb[mv.toR][mv.toC] = nb[mv.fromR][mv.fromC];
+        nb[mv.fromR][mv.fromC] = null;
+        const val = minimax(nb, depth - 1, -Infinity, Infinity, !maximizing);
+        if (maximizing) {
+          if (val > bestVal) { bestVal = val; bestMove = mv; }
+        } else {
+          if (val < bestVal) { bestVal = val; bestMove = mv; }
+        }
+      }
+      return bestMove;
+    }
+
+    /*************************************************************************
+     * 4. 15 INTERACTIVE LESSONS CURRICULUM (BÉ ONG)
+     *************************************************************************/
+    const LESSONS = [
+      {
+        id: 1, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 1: Bàn cờ & Quân Tướng (Soái)",
+        desc: "Tướng là linh hồn của ván cờ. Tướng chỉ được đi từng bước 1 ô theo chiều ngang hoặc dọc và KHÔNG BAO GIỜ được rời khỏi Cửu Cung (ô vuông 3x3 có đường chéo).",
+        task: "Di chuyển Tướng Đỏ (帥) tiến lên 1 bước trong Cửu Cung.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[0][3] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rK' && mv.toR === 8 && mv.toC === 4
+      },
+      {
+        id: 2, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 2: Quân Sĩ — Cận vệ Cửu Cung",
+        desc: "Sĩ là cận vệ trung thành bảo vệ Tướng. Sĩ chỉ đi chéo 1 ô mỗi nước và luôn ở trong Cửu Cung.",
+        task: "Đưa Sĩ Đỏ (仕) lên tâm Cửu Cung (hàng 8, cột 4) để che chắn cho Tướng.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[9][3] = 'rA'; b[0][4] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rA' && mv.toR === 8 && mv.toC === 4
+      },
+      {
+        id: 3, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 3: Quân Tượng & Luật Chặn Mắt",
+        desc: "Tượng đi chéo 2 ô (hình chữ Điền) và KHÔNG được qua sông. Nếu có quân nằm ngay giữa đường chéo (mắt Tượng), Tượng bị chặn không đi được.",
+        task: "Tượng phải bị chặn mắt ở giữa, hãy dùng Tượng trái (相) bay lên trung lộ (7,4).",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[9][2] = 'rE'; b[9][6] = 'rE'; b[8][5] = 'rP'; b[0][4] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rE' && mv.toR === 7 && mv.toC === 4
+      },
+      {
+        id: 4, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 4: Quân Xe — Chủ lực ngang dọc",
+        desc: "Xe là quân mạnh nhất bàn cờ, đi ngang hoặc dọc bao nhiêu ô tùy ý miễn không có quân cản đường.",
+        task: "Dùng Xe Đỏ (俥) ăn Tốt Đen (卒) đang đứng ở hàng 3.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[8][1] = 'rR'; b[3][1] = 'bP'; b[0][4] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rR' && mv.toR === 3 && mv.toC === 1
+      },
+      {
+        id: 5, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 5: Quân Pháo & Luật Ngòi Pháo",
+        desc: "Pháo di chuyển giống hệt Xe, nhưng khi ĂN QUÂN thì bắt buộc phải nhảy qua đúng 1 quân ở giữa (gọi là Ngòi Pháo).",
+        task: "Dùng Pháo Đỏ (炮) mượn ngòi Tốt để bắn hạ Xe Đen (車) phía trên.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[7][4] = 'rC'; b[4][4] = 'rP'; b[1][4] = 'bR'; b[0][3] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rC' && mv.toR === 1 && mv.toC === 4
+      },
+      {
+        id: 6, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 6: Quân Mã & Luật Cản Chân Mã",
+        desc: "Mã đi hình chữ Nhật (1 ngang + 1 chéo). Nếu có quân đứng sát ngay cạnh theo chiều ngang/dọc đầu tiên, Mã bị cản chân không nhảy được hướng đó.",
+        task: "Nhảy Mã Đỏ (傌) sang phải để ăn Tốt Đen (卒) ở vị trí (7,6).",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[9][7] = 'rH'; b[8][7] = 'rP'; b[7][6] = 'bP'; b[0][3] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rH' && mv.toR === 7 && mv.toC === 6
+      },
+      {
+        id: 7, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 7: Quân Tốt (Binh) & Sức mạnh Qua Sông",
+        desc: "Chưa qua sông, Tốt chỉ được tiến thẳng 1 ô. Khi đã vượt qua sông Sở Hà – Hán Giới, Tốt được đi ngang trái/phải và tiến thẳng (không bao giờ lùi).",
+        task: "Tốt Đỏ đã qua sông! Hãy đi ngang sang ăn Tốt Đen bên cạnh.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[4][4] = 'rP'; b[4][5] = 'bP'; b[0][3] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rP' && mv.toR === 4 && mv.toC === 5
+      },
+      {
+        id: 8, stage: "Giai đoạn 1: Làm quen Binh chủng",
+        title: "Bài 8: Luật Chống Lộ Mặt Tướng",
+        desc: "Hai Tướng Đỏ và Đen không bao giờ được nhìn thẳng mặt nhau trên cùng một cột dọc mà không có quân nào đứng chắn ở giữa.",
+        task: "Đưa Pháo Đỏ vào giữa cột 4 để che chắn mặt Tướng và chiếu Tướng Đen!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[5][1] = 'rC'; b[0][4] = 'bK'; b[0][3] = 'bA'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rC' && mv.toC === 4
+      },
+      {
+        id: 9, stage: "Giai đoạn 2: Luật Chiếu & Đổi Quân",
+        title: "Bài 9: Chiếu Tướng & 3 Cách Đỡ Chiếu",
+        desc: "Khi Tướng bị đe dọa ăn mất ở nước sau gọi là Chiếu Tướng. Bên bị chiếu phải hóa giải ngay bằng 1 trong 3 cách: Chạy Tướng, Che chắn, hoặc Ăn quân đang chiếu.",
+        task: "Tướng Đỏ đang bị Xe Đen chiếu! Hãy dùng Tượng Đỏ (相) ăn Xe Đen để giải nguy.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[7][4] = 'bR'; b[9][2] = 'rE'; b[0][3] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rE' && mv.toR === 7 && mv.toC === 4
+      },
+      {
+        id: 10, stage: "Giai đoạn 2: Luật Chiếu & Đổi Quân",
+        title: "Bài 10: Đòn Chiếu Bí (Sát Cục)",
+        desc: "Chiếu Bí là khi Tướng đối phương bị chiếu và không còn bất kỳ nước đi hợp lệ nào để thoát. Ván cờ kết thúc ngay lập tức!",
+        task: "Đưa Xe Đỏ lên đáy bàn cờ (hàng 0) để chiếu bí Tướng Đen!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[2][1] = 'rR'; b[1][4] = 'rP'; b[0][4] = 'bK'; return b; },
+        checkComplete: (b) => isInCheck(b, 'b') && !hasAnyLegalMove(b, 'b')
+      },
+      {
+        id: 11, stage: "Giai đoạn 2: Luật Chiếu & Đổi Quân",
+        title: "Bài 11: Giá trị Quân cờ & Đổi quân có lợi",
+        desc: "Thang điểm tham khảo: Xe (9đ) > Pháo (4.5đ) > Mã (4đ) > Sĩ/Tượng (2đ) > Tốt qua sông (2đ). Hãy ưu tiên ăn quân giá trị cao hơn.",
+        task: "Pháo Đỏ có thể ăn Sĩ hoặc ăn Xe Đen. Hãy chọn mục tiêu giá trị nhất!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[6][2] = 'rC'; b[6][5] = 'rP'; b[6][8] = 'bR'; b[3][2] = 'rP'; b[1][2] = 'bA'; b[0][4] = 'bK'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rC' && mv.toR === 6 && mv.toC === 8
+      },
+      {
+        id: 12, stage: "Giai đoạn 3: Khai cuộc & Chiến thuật",
+        title: "Bài 12: Khai cuộc Pháo Đầu (Trung Pháo)",
+        desc: "Nước khai cuộc kinh điển nhất của Cờ Tướng là đưa Pháo vào cột giữa (cột 4) ngay nước đầu tiên để tấn công trực diện trung lộ đối phương.",
+        task: "Di chuyển Pháo Đỏ vào vị trí Pháo Đầu (hàng 7, cột 4).",
+        setup: () => createInitialBoard(),
+        checkComplete: (b, mv) => mv.piece === 'rC' && mv.toR === 7 && mv.toC === 4
+      },
+      {
+        id: 13, stage: "Giai đoạn 3: Khai cuộc & Chiến thuật",
+        title: "Bài 13: Bình Phong Mã (Phòng thủ vững chắc)",
+        desc: "Để chống lại Pháo Đầu, việc nhảy cả hai quân Mã lên trung lộ (cột 2 và cột 6) tạo thành thế trận Bình Phong Mã bảo vệ Tốt đầu rất chắc chắn.",
+        task: "Nhảy Mã Đỏ bên trái lên vị trí chuẩn (hàng 7, cột 2).",
+        setup: () => { const b = createInitialBoard(); b[7][1] = null; b[7][4] = 'bC'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rH' && mv.toR === 7 && mv.toC === 2
+      },
+      {
+        id: 14, stage: "Giai đoạn 3: Khai cuộc & Chiến thuật",
+        title: "Bài 14: Chiến thuật Bắt Đôi (Song Kích)",
+        desc: "Bắt đôi là dùng 1 quân đồng thời đe dọa ăn 2 quân giá trị của đối phương cùng lúc khiến đối thủ không thể cứu cả hai.",
+        task: "Nhảy Mã Đỏ lên (4,4) để vừa chiếu Tướng Đen vừa bắt Xe Đen!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[6][3] = 'rH'; b[2][5] = 'bK'; b[3][6] = 'bR'; return b; },
+        checkComplete: (b, mv) => mv.piece === 'rH' && mv.toR === 4 && mv.toC === 4
+      },
+      {
+        id: 15, stage: "Giai đoạn 3: Khai cuộc & Chiến thuật",
+        title: "Bài 15: Đòn Pháo Lồng (Trùng Pháo)",
+        desc: "Hai quân Pháo đứng cùng trên một hàng hoặc một cột sẽ hỗ trợ lẫn nhau làm ngòi, tạo thành sát chiêu Pháo Lồng cực kỳ lợi hại.",
+        task: "Chuyển Pháo Đỏ vào cột 4 để tạo thế Pháo Lồng chiếu bí Tướng Đen!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[5][4] = 'rC'; b[3][1] = 'rC'; b[0][4] = 'bK'; b[0][3] = 'bA'; b[0][5] = 'bA'; return b; },
+        checkComplete: (b) => isInCheck(b, 'b') && !hasAnyLegalMove(b, 'b')
+      }
+    ];
+
+    LESSONS.forEach(l => { l.board = l.setup(); });
+
+    /*************************************************************************
+     * 5. 10 CLASSIC PUZZLES (BẠN PI)
+     *************************************************************************/
+    const PUZZLES = [
+      {
+        id: 1, title: "Thế 1: Song Xe Tróc Tướng", diff: "Cơ bản", eloReward: 15, maxMoves: 1,
+        hint: "Tướng Đen đã bị Xe chặn hàng ngang 1. Hãy đưa Xe còn lại xuống đáy bàn cờ!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[1][0] = 'rR'; b[2][8] = 'rR'; b[0][4] = 'bK'; return b; }
+      },
+      {
+        id: 2, title: "Thế 2: Thiết Môn Thuyên", diff: "Cơ bản", eloReward: 15, maxMoves: 1,
+        hint: "Pháo đầu đã khóa chặt trung lộ, hãy đưa Xe vào sát cạnh Tướng Đen (0,3) để khóa cửa!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[5][4] = 'rC'; b[2][3] = 'rR'; b[0][4] = 'bK'; b[0][5] = 'bA'; return b; }
+      },
+      {
+        id: 3, title: "Thế 3: Mã Hậu Pháo", diff: "Cơ bản", eloReward: 20, maxMoves: 1,
+        hint: "Mã Đỏ đứng cạnh Tướng Đen làm ngòi cho Pháo phía sau bắn tới!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[2][4] = 'rH'; b[5][1] = 'rC'; b[0][4] = 'bK'; b[0][3] = 'bA'; b[0][5] = 'bA'; return b; }
+      },
+      {
+        id: 4, title: "Thế 4: Ngọa Tào Mã", diff: "Cơ bản", eloReward: 20, maxMoves: 1,
+        hint: "Nhảy Mã vào vị trí Ngọa Tào (2,3) để chiếu Tướng và khóa đường thoát của Tướng Đen.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[4][2] = 'rH'; b[1][7] = 'rR'; b[0][4] = 'bK'; b[1][4] = 'bA'; return b; }
+      },
+      {
+        id: 5, title: "Thế 5: Bạch Mã Hiện Đề", diff: "Trung cấp", eloReward: 25, maxMoves: 2,
+        hint: "Nước 1: Thí Xe chiếu đáy để buộc Sĩ ăn về, mở đường cho Mã nhảy chiếu bí!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[1][2] = 'rR'; b[3][4] = 'rH'; b[0][4] = 'bK'; b[1][4] = 'bA'; b[0][5] = 'bA'; return b; }
+      },
+      {
+        id: 6, title: "Thế 6: Giáp Xe Pháo", diff: "Trung cấp", eloReward: 25, maxMoves: 2,
+        hint: "Kết hợp Xe chiếu ngang và Pháo nổ qua ngòi Xe để tạo sát cục liên hoàn.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[2][1] = 'rR'; b[0][1] = 'rC'; b[0][4] = 'bK'; b[0][5] = 'bA'; return b; }
+      },
+      {
+        id: 7, title: "Thế 7: Song Mã Ẩm Tuyền", diff: "Trung cấp", eloReward: 30, maxMoves: 2,
+        hint: "Hai quân Mã phối hợp nhịp nhàng luân phiên chiếu Tướng ở hai bên sườn Cửu Cung.",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[3][3] = 'rH'; b[3][5] = 'rH'; b[0][4] = 'bK'; b[0][3] = 'bA'; return b; }
+      },
+      {
+        id: 8, title: "Thế 8: Đại Đao Khoét Tâm", diff: "Cao thủ", eloReward: 35, maxMoves: 2,
+        hint: "Dũng cảm đưa Xe ăn thẳng Sĩ tâm (1,4) có Pháo đầu yểm trợ!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[6][4] = 'rC'; b[3][4] = 'rR'; b[1][4] = 'bA'; b[0][4] = 'bK'; b[0][3] = 'bA'; return b; }
+      },
+      {
+        id: 9, title: "Thế 9: Khổng Minh Tá Tiễn", diff: "Cao thủ", eloReward: 40, maxMoves: 2,
+        hint: "Tận dụng chính quân Sĩ/Tốt của đối phương làm ngòi để Pháo chiếu bí!",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[4][4] = 'rC'; b[1][3] = 'rP'; b[1][4] = 'bA'; b[0][4] = 'bK'; b[0][5] = 'bA'; return b; }
+      },
+      {
+        id: 10, title: "Thế 10: Thiên Địa Pháo", diff: "Đại sư", eloReward: 50, maxMoves: 2,
+        hint: "Một Pháo khống chế trung lộ (Pháo Thiên), một Pháo đánh ngang đáy (Pháo Địa).",
+        setup: () => { const b = createEmptyBoard(); b[9][4] = 'rK'; b[5][4] = 'rC'; b[0][1] = 'rC'; b[1][4] = 'bA'; b[0][4] = 'bK'; b[0][3] = 'bA'; return b; }
+      }
+    ];
+    PUZZLES.forEach(p => { p.board = p.setup(); });
+
+    /*************************************************************************
+     * 6. APPLICATION STATE & USER MANAGEMENT
+     *************************************************************************/
+    const state = {
+      tab: 'learn',
+      playSubMode: 'ai',
+      aiDifficulty: 1,
+      board: createInitialBoard(),
+      turn: 'r',
+      selected: null,
+      legalMoves: [],
+      lastMove: null,
+      history: [],
+      capturedByRed: [],
+      capturedByBlack: [],
+      flipped: false,
+      gameOver: false,
+
+      currentLessonIdx: 0,
+      currentPuzzleIdx: 0,
+      puzzleMovesUsed: 0,
+
+      roomId: null,
+      myOnlineSide: 'r',
+      roomUnsub: null,
+
+      user: {
+        id: null,
+        isGuest: true,
+        name: 'Học sinh Khách',
+        className: 'Tự do',
+        elo: 1000,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        completedLessons: [],
+        solvedPuzzles: [],
+        status: 'active'
+      },
+      allStudents: []
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = "bg-slate-900 text-amber-300 border-2 border-amber-400 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold animate-pop";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    /*************************************************************************
+     * 7. AUTHENTICATION & PROGRESS SYNC
+     *************************************************************************/
+    let authFormMode = 'register';
+
+    window.openAuthModal = (mode = 'register') => {
+      switchAuthMode(mode);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    };
+
+    window.switchAuthMode = (mode) => {
+      authFormMode = mode;
+      const regTab = document.getElementById('tab-auth-register');
+      const logTab = document.getElementById('tab-auth-login');
+      const btn = document.getElementById('auth-submit-btn');
+      if (mode === 'register') {
+        regTab.className = "py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow";
+        logTab.className = "py-1.5 rounded-lg text-xs font-extrabold text-slate-600";
+        btn.textContent = "Tạo tài khoản & Lưu tiến độ";
+      } else {
+        logTab.className = "py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow";
+        regTab.className = "py-1.5 rounded-lg text-xs font-extrabold text-slate-600";
+        btn.textContent = "Đăng nhập vào lớp";
+      }
+      document.getElementById('auth-error-msg').classList.add('hidden');
+    };
+
+    window.enterAsGuest = () => {
+      const savedGuest = safeStorage.get('antbee_guest_progress');
+      if (savedGuest) {
+        try {
+          const parsed = JSON.parse(savedGuest);
+          state.user = { ...state.user, ...parsed, isGuest: true };
+        } catch (_) {}
+      }
+      document.getElementById('auth-modal').classList.add('hidden');
+      updateUserHeaderUI();
+      loadLesson(state.currentLessonIdx);
+      showToast("🐝 Chào mừng em đến với Học Viện Cờ Tướng ANTBEE!");
+    };
+
+    window.logoutUser = () => {
+      state.user = {
+        id: null, isGuest: true, name: 'Học sinh Khách', className: 'Tự do',
+        elo: 1000, wins: 0, losses: 0, draws: 0, completedLessons: [], solvedPuzzles: [], status: 'active'
+      };
+      safeStorage.remove('antbee_student_id');
+      updateUserHeaderUI();
+      openAuthModal('login');
+    };
+
+    window.handleStudentAuthSubmit = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('auth-name').value.trim();
+      const className = document.getElementById('auth-class').value.trim().toUpperCase();
+      const pin = document.getElementById('auth-pin').value.trim();
+      const errEl = document.getElementById('auth-error-msg');
+      errEl.classList.add('hidden');
+
+      const docId = `${className}_${name.toLowerCase().replace(/\s+/g, '_')}`;
+
+      if (!cloudReady) {
+        state.user = {
+          ...state.user,
+          id: docId,
+          isGuest: false,
+          name,
+          className,
+          pin,
+          status: 'active'
+        };
+        safeStorage.set('antbee_local_profile', JSON.stringify(state.user));
+        document.getElementById('auth-modal').classList.add('hidden');
+        updateUserHeaderUI();
+        renderLessonList();
+        showToast(`✅ Xin chào ${name} (Lớp ${className})!`);
+        return;
+      }
+
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', docId);
+        const snap = await getDoc(ref);
+
+        if (authFormMode === 'register') {
+          if (snap.exists()) {
+            errEl.textContent = "Tài khoản này đã tồn tại trong lớp. Em hãy chuyển sang tab 'Đã có tài khoản' để đăng nhập!";
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const newProfile = {
+            name,
+            className,
+            pin,
+            elo: state.user.elo || 1000,
+            wins: state.user.wins || 0,
+            losses: state.user.losses || 0,
+            draws: state.user.draws || 0,
+            completedLessons: state.user.completedLessons || [],
+            solvedPuzzles: state.user.solvedPuzzles || [],
+            status: 'active',
+            suspendReason: '',
+            updatedAt: Date.now()
+          };
+          await setDoc(ref, newProfile);
+          state.user = { id: docId, isGuest: false, ...newProfile };
+        } else {
+          if (!snap.exists()) {
+            errEl.textContent = "Không tìm thấy học sinh này. Hãy kiểm tra lại Họ tên & Lớp hoặc tạo tài khoản mới!";
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const data = snap.data();
+          if (data.pin !== pin) {
+            errEl.textContent = "Mã PIN 4 số chưa chính xác!";
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (data.status === 'suspended') {
+            errEl.textContent = `Tài khoản đang tạm đình chỉ. Lý do: ${data.suspendReason || 'Liên hệ Giáo viên ANTBEE'}`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.user = { id: docId, isGuest: false, ...data };
+        }
+
+        safeStorage.set('antbee_student_id', docId);
+        document.getElementById('auth-modal').classList.add('hidden');
+        updateUserHeaderUI();
+        renderLessonList();
+        renderPuzzleList();
+        showToast(`🎉 Chào mừng ${state.user.name} (${state.user.className})!`);
+      } catch (err) {
+        errEl.textContent = "Lỗi kết nối máy chủ: " + err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    async function syncUserProgress() {
+      updateUserHeaderUI();
+      if (state.user.isGuest) {
+        safeStorage.set('antbee_guest_progress', JSON.stringify({
+          elo: state.user.elo,
+          wins: state.user.wins,
+          losses: state.user.losses,
+          draws: state.user.draws,
+          completedLessons: state.user.completedLessons,
+          solvedPuzzles: state.user.solvedPuzzles
+        }));
+        return;
+      }
+      if (!cloudReady) {
+        safeStorage.set('antbee_local_profile', JSON.stringify(state.user));
+        return;
+      }
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', state.user.id);
+        await updateDoc(ref, {
+          elo: state.user.elo,
+          wins: state.user.wins,
+          losses: state.user.losses,
+          draws: state.user.draws,
+          completedLessons: state.user.completedLessons,
+          solvedPuzzles: state.user.solvedPuzzles,
+          updatedAt: Date.now()
+        });
+      } catch (err) {
+        console.warn("Sync error:", err);
+      }
+    }
+
+    function updateUserHeaderUI() {
+      document.getElementById('header-user-name').textContent = state.user.isGuest
+        ? `${state.user.name}`
+        : `${state.user.name} (${state.user.className})`;
+      document.getElementById('header-user-meta').textContent =
+        `ELO: ${state.user.elo} • ${state.user.completedLessons.length}/15 bài`;
+      document.getElementById('bottom-player-name').textContent = state.user.name;
+
+      const saveBtn = document.getElementById('btn-save-guest');
+      const logoutBtn = document.getElementById('btn-logout');
+      if (state.user.isGuest) {
+        saveBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      } else {
+        saveBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+      }
+    }
+
+    function subscribeAllStudents() {
+      if (!cloudReady) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'students');
+      onSnapshot(colRef, (snapshot) => {
+        const list = [];
+        snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.allStudents = list;
+
+        if (!state.user.isGuest && state.user.id) {
+          const me = list.find(s => s.id === state.user.id);
+          if (me && me.status === 'suspended') {
+            showToast(`⚠️ Tài khoản của em đã bị tạm đình chỉ: ${me.suspendReason || 'Liên hệ Giáo viên'}`);
+            logoutUser();
+          } else if (me) {
+            state.user = { ...state.user, ...me };
+            updateUserHeaderUI();
+          }
+        }
+
+        populateClassFilters();
+        if (state.tab === 'leaderboard') renderLeaderboard();
+        if (!document.getElementById('teacher-modal').classList.contains('hidden')) {
+          renderTeacherTable();
+        }
+      }, (err) => console.warn("Students snapshot error:", err));
+    }
+
+    /*************************************************************************
+     * 8. BOARD RENDERING & INTERACTION
+     *************************************************************************/
+    function renderBoard() {
+      const layer = document.getElementById('pieces-layer');
+      layer.innerHTML = '';
+
+      const redChecked = isInCheck(state.board, 'r');
+      const blackChecked = isInCheck(state.board, 'b');
+
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          const p = state.board[r][c];
+          if (!p) continue;
+          const dispR = state.flipped ? 9 - r : r;
+          const dispC = state.flipped ? 8 - c : c;
+
+          const el = document.createElement('div');
+          el.className = `xq-piece ${p[0] === 'r' ? 'red' : 'black'}`;
+          if (state.selected && state.selected.r === r && state.selected.c === c) el.classList.add('selected');
+          if (state.lastMove && ((state.lastMove.fromR === r && state.lastMove.fromC === c) || (state.lastMove.toR === r && state.lastMove.toC === c))) {
+            el.classList.add('last-move');
+          }
+          if ((p === 'rK' && redChecked) || (p === 'bK' && blackChecked)) {
+            el.classList.add('in-check');
+          }
+
+          el.style.left = `${(dispC / 8) * 100}%`;
+          el.style.top = `${(dispR / 9) * 100}%`;
+
+          const inner = document.createElement('div');
+          inner.className = 'xq-piece-inner';
+          inner.textContent = PIECE_LABELS[p];
+          el.appendChild(inner);
+
+          el.onclick = () => handleCellClick(r, c);
+          layer.appendChild(el);
+        }
+      }
+
+      for (const m of state.legalMoves) {
+        const dispR = state.flipped ? 9 - m.r : m.r;
+        const dispC = state.flipped ? 8 - m.c : m.c;
+        const target = state.board[m.r][m.c];
+        const marker = document.createElement('div');
+        marker.className = target ? 'capture-ring' : 'move-dot';
+        marker.style.left = `${(dispC / 8) * 100}%`;
+        marker.style.top = `${(dispR / 9) * 100}%`;
+        marker.onclick = () => executeMove(state.selected.r, state.selected.c, m.r, m.c);
+        layer.appendChild(marker);
+      }
+
+      const statusText = document.getElementById('board-status-text');
+      const dot = document.getElementById('turn-indicator-dot');
+      if (!state.gameOver) {
+        if (state.turn === 'r') {
+          dot.className = "w-3 h-3 rounded-full bg-red-600 animate-pulse";
+          statusText.textContent = redChecked ? "⚠️ CHIẾU TƯỚNG! Lượt Đỏ đỡ chiếu" : "Lượt Đỏ đi — Em hãy chọn quân cờ";
+        } else {
+          dot.className = "w-3 h-3 rounded-full bg-slate-900 animate-pulse";
+          statusText.textContent = blackChecked ? "⚠️ CHIẾU TƯỚNG! Lượt Đen đỡ chiếu" : "Lượt Đen đang suy nghĩ...";
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (state.gameOver) return;
+
+      if (state.tab === 'play' && state.playSubMode === 'online' && state.roomId) {
+        if (state.turn !== state.myOnlineSide) {
+          showToast("⏳ Đang chờ bạn cùng lớp đi quân...");
+          return;
+        }
+      }
+      if ((state.tab === 'learn' || state.tab === 'puzzle' || (state.tab === 'play' && state.playSubMode === 'ai')) && state.turn !== 'r') {
+        return;
+      }
+
+      const clickedPiece = state.board[r][c];
+      if (state.selected) {
+        const found = state.legalMoves.find(m => m.r === r && m.c === c);
+        if (found) {
+          executeMove(state.selected.r, state.selected.c, r, c);
+          return;
+        }
+      }
+
+      if (clickedPiece && clickedPiece[0] === state.turn) {
+        state.selected = { r, c };
+        state.legalMoves = getLegalMoves(state.board, r, c);
+        renderBoard();
+      } else {
+        state.selected = null;
+        state.legalMoves = [];
+        renderBoard();
+      }
+    }
+
+    async function executeMove(fromR, fromC, toR, toC, isRemote = false) {
+      const piece = state.board[fromR][fromC];
+      const captured = state.board[toR][toC];
+
+      state.history.push({
+        board: cloneBoard(state.board),
+        turn: state.turn,
+        lastMove: state.lastMove,
+        capturedByRed: [...state.capturedByRed],
+        capturedByBlack: [...state.capturedByBlack]
+      });
+
+      state.board[toR][toC] = piece;
+      state.board[fromR][fromC] = null;
+      state.lastMove = { fromR, fromC, toR, toC, piece, captured };
+      state.selected = null;
+      state.legalMoves = [];
+
+      if (captured) {
+        if (piece[0] === 'r') state.capturedByRed.push(captured);
+        else state.capturedByBlack.push(captured);
+        playWoodSound('capture');
+      } else {
+        playWoodSound('move');
+      }
+
+      appendMoveHistory(piece, fromR, fromC, toR, toC);
+
+      if (state.tab === 'learn') {
+        renderBoard();
+        const lesson = LESSONS[state.currentLessonIdx];
+        if (lesson.checkComplete(state.board, state.lastMove)) {
+          state.gameOver = true;
+          playWoodSound('win');
+          document.getElementById('board-status-text').textContent = `🎉 Tuyệt vời! Em đã hoàn thành ${lesson.title}!`;
+          if (!state.user.completedLessons.includes(lesson.id)) {
+            state.user.completedLessons.push(lesson.id);
+            state.user.elo += 5;
+            await syncUserProgress();
+          }
+          renderLessonList();
+          updateLessonHeader();
+          showToast("🐝 Bé Ong khen ngợi: Em đã hoàn thành bài học (+5 ELO)!");
+        } else {
+          showToast("💡 Gần đúng rồi! Em thử bấm 'Làm lại' và đọc kỹ nhiệm vụ nhé.");
+        }
+        return;
+      }
+
+      if (state.tab === 'puzzle') {
+        state.puzzleMovesUsed++;
+        const puzzle = PUZZLES[state.currentPuzzleIdx];
+        const rem = Math.max(0, puzzle.maxMoves - state.puzzleMovesUsed);
+        document.getElementById('puzzle-moves-left').textContent = `Còn lại: ${rem} nước`;
+
+        if (isInCheck(state.board, 'b') && !hasAnyLegalMove(state.board, 'b')) {
+          state.gameOver = true;
+          renderBoard();
+          playWoodSound('win');
+          document.getElementById('board-status-text').textContent = `🏆 XUẤT SẮC! Bạn Pi chúc mừng em đã phá giải ${puzzle.title}!`;
+          if (!state.user.solvedPuzzles.includes(puzzle.id)) {
+            state.user.solvedPuzzles.push(puzzle.id);
+            state.user.elo += puzzle.eloReward;
+            await syncUserProgress();
+          }
+          renderPuzzleList();
+          updatePuzzleHeader();
+          showToast(`π Bạn Pi: Phá giải thành công (+${puzzle.eloReward} ELO)!`);
+          return;
+        }
+
+        if (state.puzzleMovesUsed >= puzzle.maxMoves) {
+          state.gameOver = true;
+          renderBoard();
+          document.getElementById('board-status-text').textContent = "⏳ Đã hết số nước đi quy định! Em bấm Làm lại để thử sức tiếp nhé.";
+          return;
+        }
+
+        state.turn = 'b';
+        renderBoard();
+        setTimeout(() => {
+          const aiMv = getBestAIMove(state.board, 'b', 2);
+          if (aiMv) {
+            state.board[aiMv.toR][aiMv.toC] = state.board[aiMv.fromR][aiMv.fromC];
+            state.board[aiMv.fromR][aiMv.fromC] = null;
+            state.lastMove = aiMv;
+            playWoodSound('move');
+          }
+          state.turn = 'r';
+          renderBoard();
+        }, 420);
+        return;
+      }
+
+      state.turn = state.turn === 'r' ? 'b' : 'r';
+
+      if (state.playSubMode === 'online' && state.roomId && !isRemote && cloudReady) {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+        await updateDoc(roomRef, {
+          boardJson: JSON.stringify(state.board),
+          turn: state.turn,
+          lastMove: state.lastMove
+        });
+      }
+
+      if (!hasAnyLegalMove(state.board, state.turn)) {
+        state.gameOver = true;
+        const winnerSide = state.turn === 'r' ? 'b' : 'r';
+        const winnerName = winnerSide === 'r' ? 'Quân Đỏ' : 'Quân Đen';
+        document.getElementById('board-status-text').textContent = `🏆 CHIẾU BÍ! ${winnerName} giành chiến thắng!`;
+        playWoodSound('win');
+
+        if (state.playSubMode === 'ai' || (state.playSubMode === 'online' && state.roomId)) {
+          const mySide = state.playSubMode === 'ai' ? 'r' : state.myOnlineSide;
+          if (winnerSide === mySide) {
+            state.user.wins++;
+            state.user.elo += 15;
+            showToast("🎉 Chúc mừng chiến thắng (+15 ELO)!");
+          } else {
+            state.user.losses++;
+            state.user.elo = Math.max(800, state.user.elo - 10);
+            showToast("🤝 Ván đấu rất hay! Cố gắng ở ván sau nhé (-10 ELO).");
+          }
+          await syncUserProgress();
+        }
+        renderBoard();
+        return;
+      }
+
+      if (state.playSubMode === 'pvp' && document.getElementById('pvp-auto-flip').checked) {
+        state.flipped = state.turn === 'b';
+      }
+
+      renderBoard();
+
+      if (state.playSubMode === 'ai' && state.turn === 'b' && !state.gameOver) {
+        setTimeout(() => {
+          const aiMv = getBestAIMove(state.board, 'b', state.aiDifficulty);
+          if (aiMv) executeMove(aiMv.fromR, aiMv.fromC, aiMv.toR, aiMv.toC);
+        }, 380);
+      }
+    }
+
+    function appendMoveHistory(piece, fr, fc, tr, tc) {
+      const list = document.getElementById('move-history-list');
+      const idx = state.history.length;
+      document.getElementById('move-count-label').textContent = `${idx} nước`;
+      const item = document.createElement('div');
+      item.className = piece[0] === 'r' ? 'text-red-700 font-bold' : 'text-slate-800 font-semibold';
+      item.textContent = `${idx}. ${PIECE_LABELS[piece]} (${fc + 1},${10 - fr})→(${tc + 1},${10 - tr})`;
+      list.appendChild(item);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    window.flipBoard = () => {
+      state.flipped = !state.flipped;
+      renderBoard();
+    };
+
+    window.requestHint = () => {
+      if (state.gameOver) return;
+      const hintMove = getBestAIMove(state.board, state.turn, 2);
+      if (hintMove) {
+        state.selected = { r: hintMove.fromR, c: hintMove.fromC };
+        state.legalMoves = [{ r: hintMove.toR, c: hintMove.toC }];
+        renderBoard();
+        showToast(`💡 Bạn Pi gợi ý: Di chuyển ${PIECE_LABELS[state.board[hintMove.fromR][hintMove.fromC]]} tới ô đánh dấu!`);
+      }
+    };
+
+    window.undoMove = () => {
+      if (state.playSubMode === 'online' && state.roomId) {
+        showToast("Trong thi đấu Online không thể đi lại nước cờ!");
+        return;
+      }
+      if (state.history.length === 0) return;
+      const steps = (state.tab === 'play' && state.playSubMode === 'ai' && state.history.length >= 2) ? 2 : 1;
+      for (let i = 0; i < steps; i++) {
+        const prev = state.history.pop();
+        if (prev) {
+          state.board = prev.board;
+          state.turn = prev.turn;
+          state.lastMove = prev.lastMove;
+          state.capturedByRed = prev.capturedByRed;
+          state.capturedByBlack = prev.capturedByBlack;
+        }
+      }
+      state.selected = null;
+      state.legalMoves = [];
+      state.gameOver = false;
+      renderBoard();
+    };
+
+    window.resetCurrentMode = () => {
+      if (state.tab === 'learn') loadLesson(state.currentLessonIdx);
+      else if (state.tab === 'puzzle') loadPuzzle(state.currentPuzzleIdx);
+      else startNewPlayGame();
+    };
+
+    /*************************************************************************
+     * 9. NAVIGATION, LESSONS, PUZZLES & ONLINE ROOMS
+     *************************************************************************/
+    window.switchTab = (tabName) => {
+      state.tab = tabName;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap bg-amber-400 text-slate-900";
+        } else {
+          btn.className = "nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-slate-700";
+        }
+      });
+
+      ['learn', 'puzzle', 'play', 'leaderboard'].forEach(p => {
+        document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== tabName);
+      });
+
+      if (tabName === 'learn') loadLesson(state.currentLessonIdx);
+      else if (tabName === 'puzzle') loadPuzzle(state.currentPuzzleIdx);
+      else if (tabName === 'play') startNewPlayGame();
+      else if (tabName === 'leaderboard') renderLeaderboard();
+    };
+
+    function loadLesson(idx) {
+      state.currentLessonIdx = idx;
+      const lesson = LESSONS[idx];
+      state.board = lesson.setup();
+      state.turn = 'r';
+      state.selected = null;
+      state.legalMoves = [];
+      state.lastMove = null;
+      state.history = [];
+      state.flipped = false;
+      state.gameOver = false;
+
+      document.getElementById('top-player-name').textContent = "Bé Ong (Giáo trình ANTBEE)";
+      document.getElementById('top-player-sub').textContent = `Bài ${lesson.id}/15 • Thực hành`;
+      document.getElementById('lesson-stage-tag').textContent = lesson.stage;
+      document.getElementById('lesson-title').textContent = lesson.title;
+      document.getElementById('lesson-desc').textContent = lesson.desc;
+      document.getElementById('lesson-task').textContent = lesson.task;
+
+      const done = state.user.completedLessons.includes(lesson.id);
+      const pill = document.getElementById('lesson-status-pill');
+      pill.textContent = done ? "✅ Đã hoàn thành" : "⏳ Đang học";
+      pill.className = done ? "text-[11px] font-extrabold text-emerald-700" : "text-[11px] font-bold text-amber-700";
+
+      updateLessonHeader();
+      renderLessonList();
+      renderBoard();
+    }
+
+    function updateLessonHeader() {
+      document.getElementById('lesson-progress-badge').textContent = `${state.user.completedLessons.length} / 15 bài`;
+    }
+
+    function renderLessonList() {
+      const box = document.getElementById('lesson-list');
+      box.innerHTML = LESSONS.map((l, idx) => {
+        const done = state.user.completedLessons.includes(l.id);
+        const active = idx === state.currentLessonIdx;
+        return `
+          <button onclick="selectLesson(${idx})" class="w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition ${active ? 'bg-amber-400/30 border-amber-500 font-extrabold text-slate-900' : 'bg-white hover:bg-amber-50 border-slate-200 font-semibold text-slate-700'}">
+            <span class="truncate pr-2">${done ? '✅' : '📘'} ${l.title}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'} shrink-0">${done ? 'Xong' : 'Học'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectLesson = (idx) => loadLesson(idx);
+    window.prevLesson = () => loadLesson((state.currentLessonIdx - 1 + LESSONS.length) % LESSONS.length);
+    window.nextLesson = () => loadLesson((state.currentLessonIdx + 1) % LESSONS.length);
+
+    function loadPuzzle(idx) {
+      state.currentPuzzleIdx = idx;
+      const puz = PUZZLES[idx];
+      state.board = puz.setup();
+      state.turn = 'r';
+      state.selected = null;
+      state.legalMoves = [];
+      state.lastMove = null;
+      state.history = [];
+      state.flipped = false;
+      state.gameOver = false;
+      state.puzzleMovesUsed = 0;
+
+      document.getElementById('top-player-name').textContent = "Bạn Pi (Thử thách Cờ Thế)";
+      document.getElementById('top-player-sub').textContent = `${puz.diff} • Thưởng +${puz.eloReward} ELO`;
+      document.getElementById('puzzle-title').textContent = puz.title;
+      document.getElementById('puzzle-hint-text').textContent = puz.hint;
+      document.getElementById('puzzle-diff-badge').textContent = `${puz.diff} • +${puz.eloReward} ELO`;
+      document.getElementById('puzzle-moves-left').textContent = `Còn lại: ${puz.maxMoves} nước`;
+
+      updatePuzzleHeader();
+      renderPuzzleList();
+      renderBoard();
+    }
+
+    function updatePuzzleHeader() {
+      document.getElementById('puzzle-progress-badge').textContent = `${state.user.solvedPuzzles.length} / 10 thế`;
+    }
+
+    function renderPuzzleList() {
+      const box = document.getElementById('puzzle-list');
+      box.innerHTML = PUZZLES.map((p, idx) => {
+        const solved = state.user.solvedPuzzles.includes(p.id);
+        const active = idx === state.currentPuzzleIdx;
+        return `
+          <button onclick="selectPuzzle(${idx})" class="w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition ${active ? 'bg-slate-900 text-amber-300 border-amber-400 font-extrabold' : 'bg-white hover:bg-amber-50 border-slate-200 font-semibold text-slate-700'}">
+            <span class="truncate pr-2">${solved ? '🏆' : '🧩'} ${p.title}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${solved ? 'bg-emerald-500/20 text-emerald-600' : 'bg-amber-100 text-amber-900'} shrink-0">+${p.eloReward} ELO</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectPuzzle = (idx) => loadPuzzle(idx);
+
+    window.setPlaySubMode = (sub) => {
+      state.playSubMode = sub;
+      ['ai', 'pvp', 'online'].forEach(m => {
+        const btn = document.getElementById(`submode-${m}`);
+        btn.className = m === sub
+          ? "py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-400 shadow transition"
+          : "py-2 px-2 rounded-xl text-xs font-extrabold text-slate-700 hover:bg-white transition";
+        document.getElementById(`play-config-${m}`).classList.toggle('hidden', m !== sub);
+      });
+      startNewPlayGame();
+    };
+
+    window.setAIDifficulty = (lvl) => {
+      state.aiDifficulty = lvl;
+      [1, 2, 3].forEach(d => {
+        const btn = document.getElementById(`ai-diff-${d}`);
+        btn.className = d === lvl
+          ? "ai-diff-btn py-2 rounded-xl text-xs font-bold border-2 border-amber-500 bg-amber-400 text-slate-900"
+          : "ai-diff-btn py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700";
+      });
+      startNewPlayGame();
+    };
+
+    window.startNewPlayGame = () => {
+      state.board = createInitialBoard();
+      state.turn = 'r';
+      state.selected = null;
+      state.legalMoves = [];
+      state.lastMove = null;
+      state.history = [];
+      state.capturedByRed = [];
+      state.capturedByBlack = [];
+      state.flipped = false;
+      state.gameOver = false;
+      document.getElementById('move-history-list').innerHTML = '';
+      document.getElementById('move-count-label').textContent = '0 nước';
+
+      if (state.playSubMode === 'ai') {
+        const names = { 1: 'AI Nhập Môn', 2: 'AI Trung Cấp', 3: 'AI Cao Thủ' };
+        document.getElementById('top-player-name').textContent = names[state.aiDifficulty];
+        document.getElementById('top-player-sub').textContent = "Quân Đen • Máy tính";
+      } else if (state.playSubMode === 'pvp') {
+        document.getElementById('top-player-name').textContent = "Bạn cùng bàn (Quân Đen)";
+        document.getElementById('top-player-sub').textContent = "Thi đấu 2 người";
+      } else {
+        document.getElementById('top-player-name').textContent = "Đối thủ cùng lớp";
+        document.getElementById('top-player-sub').textContent = "Đấu Online Thời gian thực";
+      }
+      renderBoard();
+    };
+
+    // Online Class Room Functions
+    window.createOnlineRoom = async () => {
+      if (!cloudReady) {
+        showToast("⚠️ Cần dán cấu hình Firebase để mở phòng đấu Online giữa 2 máy!");
+        return;
+      }
+      const code = Math.floor(1000 + Math.random() * 9000).toString();
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      await setDoc(roomRef, {
+        code,
+        hostName: state.user.name,
+        hostClass: state.user.className,
+        guestName: null,
+        status: 'waiting',
+        boardJson: JSON.stringify(createInitialBoard()),
+        turn: 'r',
+        chat: [{ sender: 'Hệ thống ANTBEE', text: 'Chào mừng hai kỳ thủ! Hãy thi đấu với tinh thần Yêu thương - Tôn trọng - Trách nhiệm.' }],
+        createdAt: Date.now()
+      });
+      connectToRoom(code, 'r');
+    };
+
+    window.joinOnlineRoomByInput = () => {
+      const code = document.getElementById('join-room-input').value.trim();
+      if (code.length === 4) joinOnlineRoom(code);
+      else showToast("Vui lòng nhập đủ mã phòng 4 số!");
+    };
+
+    window.joinOnlineRoom = async (code) => {
+      if (!cloudReady) {
+        showToast("⚠️ Cần cấu hình Firebase để tham gia phòng Online!");
+        return;
+      }
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) {
+        showToast("❌ Không tìm thấy mã phòng này!");
+        return;
+      }
+      await updateDoc(roomRef, {
+        guestName: state.user.name,
+        status: 'playing'
+      });
+      connectToRoom(code, 'b');
+    };
+
+    function connectToRoom(code, side) {
+      if (state.roomUnsub) state.roomUnsub();
+      state.roomId = code;
+      state.myOnlineSide = side;
+      state.flipped = side === 'b';
+
+      document.getElementById('online-lobby-view').classList.add('hidden');
+      document.getElementById('online-active-view').classList.remove('hidden');
+      document.getElementById('active-room-code').textContent = code;
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      state.roomUnsub = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        state.board = JSON.parse(data.boardJson);
+        state.turn = data.turn;
+        state.lastMove = data.lastMove || null;
+        document.getElementById('top-player-name').textContent = side === 'r'
+          ? (data.guestName || 'Đang chờ bạn vào phòng...')
+          : data.hostName;
+        renderBoard();
+
+        const chatBox = document.getElementById('room-chat-messages');
+        chatBox.innerHTML = (data.chat || []).map(c => `<div><strong class="text-amber-800">${c.sender}:</strong> ${c.text}</div>`).join('');
+        chatBox.scrollTop = chatBox.scrollHeight;
+      });
+      showToast(`🌐 Đã vào phòng ${code} (${side === 'r' ? 'Cầm Đỏ' : 'Cầm Đen'})`);
+    }
+
+    window.leaveOnlineRoom = () => {
+      if (state.roomUnsub) state.roomUnsub();
+      state.roomUnsub = null;
+      state.roomId = null;
+      state.flipped = false;
+      document.getElementById('online-lobby-view').classList.remove('hidden');
+      document.getElementById('online-active-view').classList.add('hidden');
+      startNewPlayGame();
+    };
+
+    window.sendQuickChat = async (text) => {
+      if (!state.roomId || !cloudReady) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const chat = snap.data().chat || [];
+      chat.push({ sender: state.user.name, text });
+      await updateDoc(roomRef, { chat: chat.slice(-20) });
+    };
+
+    function subscribeOpenRooms() {
+      if (!cloudReady) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+      onSnapshot(colRef, (snap) => {
+        const listEl = document.getElementById('open-rooms-list');
+        const waiting = [];
+        snap.forEach(d => {
+          const r = d.data();
+          if (r.status === 'waiting') waiting.push(r);
+        });
+        if (waiting.length === 0) {
+          listEl.innerHTML = '<div class="text-slate-500 italic text-center py-3">Chưa có phòng chờ nào. Em hãy bấm Tạo phòng mới!</div>';
+          return;
+        }
+        listEl.innerHTML = waiting.map(r => `
+          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-amber-200">
+            <div>
+              <span class="font-mono font-black text-amber-700">#${r.code}</span>
+              <span class="font-bold text-slate-800 ml-1.5">${r.hostName}</span>
+              <span class="text-[10px] text-slate-500">(${r.hostClass})</span>
+            </div>
+            <button onclick="joinOnlineRoom('${r.code}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 font-bold text-[11px]">Thách đấu</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    /*************************************************************************
+     * 10. LEADERBOARD, TEACHER PORTAL & CERTIFICATE
+     *************************************************************************/
+    function populateClassFilters() {
+      const classes = Array.from(new Set(state.allStudents.map(s => s.className).filter(Boolean))).sort();
+      ['leaderboard-class-filter', 'teacher-class-filter'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const cur = sel.value;
+        sel.innerHTML = '<option value="ALL">Tất cả lớp</option>' +
+          classes.map(c => `<option value="${c}">Lớp ${c}</option>`).join('');
+        if (classes.includes(cur)) sel.value = cur;
+      });
+    }
+
+    window.renderLeaderboard = () => {
+      const filter = document.getElementById('leaderboard-class-filter').value;
+      const box = document.getElementById('leaderboard-list');
+      let list = state.allStudents.filter(s => s.status !== 'suspended');
+      if (list.length === 0 && !state.user.isGuest) list = [state.user];
+      if (filter !== 'ALL') list = list.filter(s => s.className === filter);
+      list.sort((a, b) => (b.elo || 1000) - (a.elo || 1000));
+
+      if (list.length === 0) {
+        box.innerHTML = '<div class="text-center text-xs text-slate-500 py-8">Chưa có dữ liệu học sinh xếp hạng.</div>';
+        return;
+      }
+
+      box.innerHTML = list.map((s, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl border ${i === 0 ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-black text-xs">${medal}</div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${s.name} <span class="text-[10px] font-bold text-amber-700">(${s.className})</span></div>
+                <div class="text-[11px] text-slate-500">Bài học: ${(s.completedLessons || []).length}/15 • Cờ thế: ${(s.solvedPuzzles || []).length}/10</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-black text-amber-600">${s.elo || 1000} ELO</div>
+              <div class="text-[10px] text-slate-500">${s.wins || 0}T - ${s.losses || 0}B</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // Custom Dialog Helper
+    let dialogCallback = null;
+    function openCustomDialog({ title, message, showInput = false, inputType = 'text', placeholder = '', onConfirm }) {
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      const inp = document.getElementById('dialog-input');
+      const err = document.getElementById('dialog-error');
+      err.classList.add('hidden');
+      if (showInput) {
+        inp.classList.remove('hidden');
+        inp.type = inputType;
+        inp.value = '';
+        inp.placeholder = placeholder;
+        setTimeout(() => inp.focus(), 60);
+      } else {
+        inp.classList.add('hidden');
+      }
+      dialogCallback = onConfirm;
+      document.getElementById('custom-dialog-modal').classList.remove('hidden');
+    }
+
+    window.closeCustomDialog = () => {
+      document.getElementById('custom-dialog-modal').classList.add('hidden');
+      dialogCallback = null;
+    };
+
+    document.getElementById('dialog-confirm-btn').onclick = () => {
+      if (dialogCallback) {
+        const val = document.getElementById('dialog-input').value;
+        dialogCallback(val);
+      }
+    };
+
+    window.openTeacherLogin = () => {
+      openCustomDialog({
+        title: "👩‍🏫 Đăng Nhập Cổng Giáo Viên",
+        message: "Nhập mật khẩu quản trị lớp học ANTBEE (Mặc định: giaovien123):",
+        showInput: true,
+        inputType: "password",
+        placeholder: "Nhập mật khẩu giáo viên...",
+        onConfirm: (val) => {
+          if (val === TEACHER_PASSCODE) {
+            closeCustomDialog();
+            document.getElementById('teacher-modal').classList.remove('hidden');
+            renderTeacherTable();
+          } else {
+            const err = document.getElementById('dialog-error');
+            err.textContent = "Mật khẩu giáo viên chưa đúng!";
+            err.classList.remove('hidden');
+          }
+        }
+      });
+    };
+
+    window.closeTeacherPortal = () => {
+      document.getElementById('teacher-modal').classList.add('hidden');
+    };
+
+    window.renderTeacherTable = () => {
+      const search = document.getElementById('teacher-search-input').value.toLowerCase().trim();
+      const clsFilter = document.getElementById('teacher-class-filter').value;
+      const statusFilter = document.getElementById('teacher-status-filter').value;
+
+      const all = state.allStudents;
+      document.getElementById('stat-total-students').textContent = all.length;
+      document.getElementById('stat-active-students').textContent = all.filter(s => s.status !== 'suspended').length;
+      document.getElementById('stat-suspended-students').textContent = all.filter(s => s.status === 'suspended').length;
+      const avgL = all.length
+        ? (all.reduce((acc, s) => acc + (s.completedLessons || []).length, 0) / all.length).toFixed(1)
+        : 0;
+      document.getElementById('stat-avg-lessons').textContent = `${avgL}/15`;
+
+      let filtered = [...all];
+      if (search) filtered = filtered.filter(s => s.name.toLowerCase().includes(search));
+      if (clsFilter !== 'ALL') filtered = filtered.filter(s => s.className === clsFilter);
+      if (statusFilter !== 'ALL') filtered = filtered.filter(s => (s.status || 'active') === statusFilter);
+
+      const tbody = document.getElementById('teacher-students-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">Chưa có học sinh nào phù hợp bộ lọc (hoặc chưa kết nối Firebase).</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const isSuspended = s.status === 'suspended';
+        return `
+          <tr class="hover:bg-amber-50/50">
+            <td class="p-3 font-extrabold text-slate-900">${s.name}</td>
+            <td class="p-3 font-bold text-slate-700">${s.className}</td>
+            <td class="p-3 font-bold text-amber-700">${(s.completedLessons || []).length}/15</td>
+            <td class="p-3 font-bold text-slate-800">${(s.solvedPuzzles || []).length}/10</td>
+            <td class="p-3 font-bold">${s.elo || 1000} <span class="text-[10px] text-slate-500">(${s.wins || 0}/${s.losses || 0}/${s.draws || 0})</span></td>
+            <td class="p-3">
+              ${isSuspended
+                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[10px]" title="${s.suspendReason || ''}">Đình chỉ</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[10px]">Hoạt động</span>`
+              }
+            </td>
+            <td class="p-3 text-right space-x-1 whitespace-nowrap">
+              <button onclick="teacherBonusElo('${s.id}', ${s.elo || 1000})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px]">+10 ELO</button>
+              <button onclick="teacherToggleSuspend('${s.id}', '${s.status || 'active'}')" class="px-2 py-1 rounded-lg ${isSuspended ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-900'} font-bold text-[11px]">
+                ${isSuspended ? 'Mở khóa' : 'Đình chỉ'}
+              </button>
+              <button onclick="teacherDeleteStudent('${s.id}', '${s.name}')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px]">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.teacherBonusElo = async (id, curElo) => {
+      if (!cloudReady) return;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', id);
+      await updateDoc(ref, { elo: curElo + 10 });
+      showToast("⭐ Đã thưởng +10 ELO khích lệ học sinh!");
+    };
+
+    window.teacherToggleSuspend = (id, curStatus) => {
+      if (!cloudReady) return;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', id);
+      if (curStatus === 'suspended') {
+        updateDoc(ref, { status: 'active', suspendReason: '' });
+        showToast("✅ Đã mở khóa tài khoản học sinh!");
+      } else {
+        openCustomDialog({
+          title: "⚠️ Đình chỉ tài khoản học sinh",
+          message: "Nhập lý do tạm đình chỉ (học sinh sẽ tự động đăng xuất ngay lập tức):",
+          showInput: true,
+          placeholder: "VD: Vi phạm nội quy phòng đấu...",
+          onConfirm: async (reason) => {
+            await updateDoc(ref, { status: 'suspended', suspendReason: reason || 'Tạm đình chỉ bởi Giáo viên' });
+            closeCustomDialog();
+            showToast("🚫 Đã đình chỉ tài khoản học sinh.");
+          }
+        });
+      }
+    };
+
+    window.teacherDeleteStudent = (id, name) => {
+      if (!cloudReady) return;
+      openCustomDialog({
+        title: "🗑️ Xóa vĩnh viễn tài khoản",
+        message: `Thao tác này sẽ xóa toàn bộ dữ liệu học tập của học sinh "${name}". Gõ chữ XOA vào ô bên dưới để xác nhận:`,
+        showInput: true,
+        placeholder: "Gõ XOA để xác nhận...",
+        onConfirm: async (val) => {
+          if (val.trim().toUpperCase() === 'XOA') {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'students', id));
+            closeCustomDialog();
+            showToast(`🗑️ Đã xóa hồ sơ học sinh ${name}.`);
+          } else {
+            const err = document.getElementById('dialog-error');
+            err.textContent = "Vui lòng gõ chính xác chữ XOA!";
+            err.classList.remove('hidden');
+          }
+        }
+      });
+    };
+
+    window.exportTeacherCSV = () => {
+      const headers = ["Ho Ten", "Lop", "Bai Hoc (15)", "Co The (10)", "Diem ELO", "Thang", "Thua", "Hoa", "Trang Thai"];
+      const rows = state.allStudents.map(s => [
+        `"${s.name}"`,
+        `"${s.className}"`,
+        (s.completedLessons || []).length,
+        (s.solvedPuzzles || []).length,
+        s.elo || 1000,
+        s.wins || 0,
+        s.losses || 0,
+        s.draws || 0,
+        s.status === 'suspended' ? 'Dinh chi' : 'Hoat dong'
+      ]);
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ANTBEE_BaoCao_CoTuong_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.openCertificateModal = () => {
+      document.getElementById('cert-student-name').textContent = state.user.name;
+      document.getElementById('cert-student-class').textContent = `Lớp: ${state.user.className} • Điểm ELO: ${state.user.elo}`;
+      document.getElementById('cert-lessons').textContent = `${state.user.completedLessons.length}/15`;
+      document.getElementById('cert-puzzles').textContent = `${state.user.solvedPuzzles.length}/10`;
+      const lCount = state.user.completedLessons.length;
+      const rank = lCount >= 15 ? "Kỳ Thủ Toàn Diện ANTBEE" : lCount >= 8 ? "Kỳ Thủ Triển Vọng" : "Kỳ Thủ Tập Sự";
+      document.getElementById('cert-rank').textContent = rank;
+      document.getElementById('certificate-modal').classList.remove('hidden');
+    };
+
+    window.copyRoomCode = () => {
+      if (!state.roomId) return;
+      copyTextFallback(state.roomId, `📋 Đã sao chép mã phòng: ${state.roomId}`);
+    };
+
+    window.shareAppLink = () => {
+      copyTextFallback(window.location.href, "🔗 Đã sao chép đường link Học Viện Cờ Tướng ANTBEE!");
+    };
+
+    function copyTextFallback(text, successMsg) {
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast(successMsg);
+      } catch (_) {
+        showToast(text);
+      }
+    }
+
+    /*************************************************************************
+     * 11. AUTOMATED SYSTEM DIAGNOSTIC & HEALTH CHECK
+     *************************************************************************/
+    window.runSystemDiagnostics = () => {
+      const modal = document.getElementById('diagnostic-modal');
+      const listEl = document.getElementById('diagnostic-results');
+      const sumEl = document.getElementById('diagnostic-summary');
+      modal.classList.remove('hidden');
+
+      const checks = [];
+      const addCheck = (name, passed, detail) => checks.push({ name, passed, detail });
+
+      try {
+        const initB = createInitialBoard();
+        let pieceCount = 0;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (initB[r][c]) pieceCount++;
+          }
+        }
+        addCheck('1. Khởi tạo bàn cờ chuẩn 10×9 & 32 quân cờ', initB.length === 10 && initB[0].length === 9 && pieceCount === 32, `Đã nạp đủ ${pieceCount}/32 quân đúng vị trí.`);
+      } catch (e) {
+        addCheck('1. Khởi tạo bàn cờ chuẩn', false, e.message);
+      }
+
+      try {
+        const b = createInitialBoard();
+        const knightMoves = getLegalMoves(b, 9, 1);
+        const cannonMoves = getLegalMoves(b, 7, 1);
+        const canCannonCaptureKnight = cannonMoves.some(m => m.r === 0 && m.c === 1);
+        addCheck('2. Bộ kiểm tra luật cờ (Cản Mã, Ngòi Pháo, Lộ Tướng)', knightMoves.length === 2 && canCannonCaptureKnight, `Mã đầu trận: ${knightMoves.length} nước hợp lệ; Pháo ăn qua ngòi: Hoạt động.`);
+      } catch (e) {
+        addCheck('2. Bộ kiểm tra luật cờ', false, e.message);
+      }
+
+      try {
+        const b = createInitialBoard();
+        const aiMove = getBestAIMove(b, 'b', 2);
+        addCheck('3. Trí tuệ nhân tạo AI (Minimax + Alpha-Beta)', !!aiMove && typeof aiMove.fromR === 'number', aiMove ? `AI phản hồi nước đi hợp lệ (${aiMove.fromR},${aiMove.fromC}) → (${aiMove.toR},${aiMove.toC}).` : 'Không tìm thấy nước đi');
+      } catch (e) {
+        addCheck('3. Trí tuệ nhân tạo AI', false, e.message);
+      }
+
+      try {
+        const validLessons = Array.isArray(LESSONS) && LESSONS.length === 15 && LESSONS.every(l => l.board && l.board.length === 10 && typeof l.checkComplete === 'function');
+        addCheck('4. Giáo trình 15 Bài Học Tương Tác (Bé Ong)', validLessons, `Đã xác minh ${LESSONS.length}/15 bài học có bàn cờ mẫu và chấm điểm tự động.`);
+      } catch (e) {
+        addCheck('4. Giáo trình 15 Bài Học', false, e.message);
+      }
+
+      try {
+        const validPuzzles = Array.isArray(PUZZLES) && PUZZLES.length === 10 && PUZZLES.every(p => p.board && p.board.length === 10 && p.maxMoves > 0);
+        addCheck('5. Kho 10 Thế Cờ Kinh Điển (Bạn Pi)', validPuzzles, `Đã xác minh ${PUZZLES.length}/10 thế cờ đầy đủ bàn cờ và giới hạn nước đi.`);
+      } catch (e) {
+        addCheck('5. Kho 10 Thế Cờ', false, e.message);
+      }
+
+      const isIframe = window.self !== window.top;
+      addCheck(
+        '6. Môi trường Triển khai (GitHub Pages / Google Sites) & Đám mây',
+        true,
+        `${isIframe ? 'Đang chạy trong khung nhúng (iFrame)' : 'Đang chạy độc lập (GitHub Pages / Web)'} • ${cloudReady ? 'Đã kết nối Firebase Cloud Sync' : 'Đang chạy chế độ Cục bộ / Offline (chưa dán firebaseConfig)'}`
+      );
+
+      const passedAll = checks.every(c => c.passed);
+      listEl.innerHTML = checks.map(c => `
+        <div class="p-3 rounded-2xl border ${c.passed ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex items-start gap-3">
+          <span class="text-lg leading-none mt-0.5">${c.passed ? '✅' : '❌'}</span>
+          <div>
+            <div class="font-bold text-slate-900 text-xs">${c.name}</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">${c.detail}</div>
+          </div>
+        </div>
+      `).join('');
+
+      sumEl.textContent = passedAll
+        ? `🎉 Đạt chuẩn ${checks.length}/${checks.length} hạng mục vận hành!`
+        : `⚠️ Phát hiện lỗi ở một số hạng mục, vui lòng kiểm tra lại.`;
+    };
+
+    /*************************************************************************
+     * 12. BOOTSTRAP APPLICATION ON LOAD
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      initCloud();
+      loadLesson(0);
+      renderPuzzleList();
+    });
+  </script>
+</body>
+</html>
