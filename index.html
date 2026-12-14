@@ -652,7 +652,14 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-[11px] font-bold text-indigo-800">👁️ Lượt truy cập</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="stat-total-visits" class="text-2xl font-black text-indigo-950">0</span>
+              <span id="stat-today-visits" class="text-[10px] font-extrabold text-indigo-600">(Hôm nay: 0)</span>
+            </div>
+          </div>
           <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
             <div class="text-[11px] font-bold text-amber-800">Tổng học sinh</div>
             <div id="stat-total-students" class="text-2xl font-black text-slate-900 mt-0.5">0</div>
@@ -796,7 +803,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     /*************************************************************************
      * 1. GITHUB PAGES & FIREBASE CONFIGURATION
@@ -854,11 +861,85 @@
           await signInAnonymously(auth);
         }
         cloudReady = true;
+        await trackPageVisit();
         subscribeAllStudents();
         subscribeOpenRooms();
       } catch (err) {
         console.warn("Running in local offline mode:", err.message);
+        trackLocalPageVisit();
       }
+    }
+
+    let visitStats = { total: 0, today: 0 };
+
+    function getTodayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function trackLocalPageVisit() {
+      const todayKey = getTodayDateKey();
+      let localData = { total: 0, date: todayKey, today: 0 };
+      try {
+        const raw = safeStorage.get('antbee_visit_stats');
+        if (raw) localData = JSON.parse(raw);
+      } catch (_) {}
+      localData.total = (localData.total || 0) + 1;
+      if (localData.date === todayKey) {
+        localData.today = (localData.today || 0) + 1;
+      } else {
+        localData.date = todayKey;
+        localData.today = 1;
+      }
+      safeStorage.set('antbee_visit_stats', JSON.stringify(localData));
+      visitStats = { total: localData.total, today: localData.today };
+      updateVisitStatsUI();
+    }
+
+    async function trackPageVisit() {
+      trackLocalPageVisit();
+      if (!cloudReady) return;
+      try {
+        const todayKey = getTodayDateKey();
+        const statsRef = doc(db, 'artifacts', appId, 'public', 'data', 'analytics', 'page_views');
+        const snap = await getDoc(statsRef);
+        if (!snap.exists()) {
+          await setDoc(statsRef, {
+            totalViews: 1,
+            todayDate: todayKey,
+            todayViews: 1,
+            lastVisitAt: Date.now()
+          });
+        } else {
+          const data = snap.data();
+          const isSameDay = data.todayDate === todayKey;
+          await updateDoc(statsRef, {
+            totalViews: increment(1),
+            todayDate: todayKey,
+            todayViews: isSameDay ? increment(1) : 1,
+            lastVisitAt: Date.now()
+          });
+        }
+        onSnapshot(statsRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const d = docSnap.data();
+            visitStats = {
+              total: d.totalViews || 0,
+              today: d.todayDate === getTodayDateKey() ? (d.todayViews || 0) : 0
+            };
+            updateVisitStatsUI();
+          }
+        }, (err) => console.warn("Visit stats listener error:", err));
+      } catch (err) {
+        console.warn("Track page visit error:", err);
+      }
+    }
+
+    function updateVisitStatsUI() {
+      const totalEl = document.getElementById('stat-total-visits');
+      const todayEl = document.getElementById('stat-today-visits');
+      if (totalEl) totalEl.textContent = visitStats.total.toLocaleString('vi-VN');
+      if (todayEl) todayEl.textContent = `(Hôm nay: ${visitStats.today.toLocaleString('vi-VN')})`;
     }
 
     /*************************************************************************
@@ -2344,6 +2425,7 @@
     };
 
     window.renderTeacherTable = () => {
+      updateVisitStatsUI();
       const search = document.getElementById('teacher-search-input').value.toLowerCase().trim();
       const clsFilter = document.getElementById('teacher-class-filter').value;
       const statusFilter = document.getElementById('teacher-status-filter').value;
@@ -2585,6 +2667,7 @@
      * 12. BOOTSTRAP APPLICATION ON LOAD
      *************************************************************************/
     window.addEventListener('DOMContentLoaded', () => {
+      trackLocalPageVisit();
       initCloud();
       loadLesson(0);
       renderPuzzleList();
